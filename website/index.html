@@ -408,7 +408,7 @@
     </section>
 
     <!-- Store Layout: Sidebar Filters + Product Grid -->
-    <div class="store-layout">
+    <div class="store-layout" id="productCatalog">
       <!-- Left Sidebar (Flipkart Style Filters) -->
       <aside class="fk-sidebar">
         <div class="filter-header">
@@ -584,11 +584,35 @@
   </main>
 
   <!-- Product Detail / Quickview Modal -->
-  <div class="modal-overlay" id="productModal">
-    <div class="modal-card product-modal-card">
-      <button class="modal-close" onclick="closeProductModal()">✕</button>
-      <div class="modal-product-body" id="modalProductContent">
-        <!-- Rendered by app.js -->
+    <!-- Full-Page Product Detail View (All Products) -->
+  <div class="modal-overlay full-page-modal" id="productModal">
+    <div class="modal-card full-page-card spr-fullpage-view spr-fullpage-product-card">
+      <!-- Full Page Header Bar -->
+      <div class="spr-fullpage-header">
+        <div class="spr-fullpage-header-left">
+          <button class="spr-fullpage-back-btn" onclick="closeProductModal()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+            <span>Back to All Products</span>
+          </button>
+          <img src="assets/brand_logo_clean.png" alt="S.P.R. Siri Dhanya" class="spr-fullpage-logo">
+          <div class="spr-fullpage-header-titles">
+            <div class="spr-fullpage-title" id="fullpageProductHeaderTitle">PRODUCT DETAILS</div>
+            <div class="spr-fullpage-subtitle">100% Positive Millets • Farm Fresh Traditional Milling</div>
+          </div>
+        </div>
+        <div class="spr-fullpage-header-right">
+          <button class="spr-fullpage-cart-btn" onclick="closeProductModal(); openCartDrawer();" title="View Cart">
+            🛒 <span class="cart-label">Cart</span> (<span id="fullpageCartCount">0</span>)
+          </button>
+          <button class="spr-fullpage-close-btn" onclick="closeProductModal()" title="Close Product Page">✕</button>
+        </div>
+      </div>
+
+      <!-- Full Page Scrollable Body -->
+      <div class="spr-fullpage-body">
+        <div class="spr-fullpage-container" id="modalProductContent">
+          <!-- Rendered dynamically by app.js openProductQuickview -->
+        </div>
       </div>
     </div>
   </div>
@@ -957,131 +981,214 @@
 
   <!-- Simple Information Modals (Contact, FSSAI, Track) -->
   <!-- MODAL: OFFICIAL CONTACT US & LOCATION -->
-  <div class="modal-overlay" id="contactModal">
-    <div class="modal-card" style="max-width: 650px; border-top: 5px solid #e67e22;">
-      <button class="modal-close" onclick="closeModal('contactModal')">✕</button>
-      <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px; border-bottom: 1px solid #eee; padding-bottom: 8px;">
-        <span style="font-size: 26px;">🌾</span>
-        <div>
-          <h3 style="margin: 0; color: #b75306; font-size: 19px;">S.P.R. Siri Dhanya - Official Support</h3>
-          <p style="margin: 2px 0 0; font-size: 12.5px; color: #666;">సంప్రదాయ పోషణ – ఆధునిక సౌలభ్యం | ప్రతి గింజలో ఆరోగ్యం</p>
+    <!-- Full-Page Official Support & Factory Location (QUICK LINKS) -->
+  <div class="modal-overlay full-page-modal" id="contactModal">
+    <div class="modal-card full-page-card spr-fullpage-view">
+      <!-- Full Page Header Bar -->
+      <div class="spr-fullpage-header">
+        <div class="spr-fullpage-header-left">
+          <button class="spr-fullpage-back-btn" onclick="closeModal('contactModal')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+            <span>Back to Store</span>
+          </button>
+          <img src="assets/brand_logo_clean.png" alt="S.P.R. Siri Dhanya" class="spr-fullpage-logo">
+          <div class="spr-fullpage-header-titles">
+            <div class="spr-fullpage-title">S.P.R. SIRI DHANYA — OFFICIAL SUPPORT & FACTORY</div>
+            <div class="spr-fullpage-subtitle">Direct Factory Helpline • B2B Distribution • Live GPS Navigation</div>
+          </div>
+        </div>
+        <div class="spr-fullpage-header-right">
+          <button class="spr-fullpage-close-btn" onclick="closeModal('contactModal')" title="Close full page">✕</button>
         </div>
       </div>
 
-      <div class="contact-details-box" style="margin-bottom: 14px;">
-        <p style="margin: 6px 0;">✉️ <strong>Official Email:</strong> <a href="mailto:sprsiridhanya6@gmail.com" style="color: var(--fk-blue); font-weight: 700;">sprsiridhanya6@gmail.com</a></p>
-        <p style="margin: 6px 0;">📞 <strong>Primary Mobile & WhatsApp:</strong> <a href="tel:8121158817" style="color: var(--fk-blue); font-weight: 700;">+91 8121158817</a></p>
-        <p style="margin: 6px 0;">📞 <strong>Management Helpline:</strong> <a href="tel:9441393817" style="color: var(--fk-blue); font-weight: 700;">+91 94413 93817</a> | <a href="tel:9492468817" style="color: var(--fk-blue); font-weight: 700;">9492468817</a></p>
-        <p style="margin: 6px 0; line-height: 1.5;">🏭 <strong>Exact Location & Address:</strong><br>
-          <strong>Flat/Door/Block No. 203/6-1B</strong>, Flat no 63, Sri Sai Balaji Nagar,<br>
-          Main Road, Santhamaguluru X Road, Kamepalli Village,<br>
-          Bapatla District, Andhra Pradesh, India - 523302.
-        </p>
-        <p style="margin: 6px 0; font-size: 12px; background: #e8f5e9; padding: 6px 10px; border-radius: 6px; border: 1px solid #c8e6c9;">
-          📍 <strong>Exact GPS Coordinates:</strong> <code>16°07'11.5"N 79°55'25.4"E</code> (16.119861, 79.923722)
-        </p>
-        <p style="margin: 6px 0;">📜 <strong>FSSAI License:</strong> <code>20126152000402</code></p>
-        <p style="margin: 6px 0;">⏰ <strong>Working Hours:</strong> Mon - Sat: 8:00 AM - 8:00 PM</p>
-      </div>
+      <!-- Full Page Scrollable Body -->
+      <div class="spr-fullpage-body">
+        <div class="spr-fullpage-container">
+          <div class="spr-fullpage-hero">
+            <h2>Official Customer Care & Factory Operations</h2>
+            <p class="hero-subtitle">సంప్రదాయ పోషణ – ఆధునిక సౌలభ్యం | ప్రతి గింజలో ఆరోగ్యం</p>
+            <p class="hero-desc">
+              Have questions about positive millets, customized supermarket orders, or your online shipment? Reach our factory management directly or visit our hygienic stone-milling unit in Kamepalli.
+            </p>
+          </div>
 
-      <!-- Google Maps Embed inside Contact Modal -->
-      <div class="spr-footer-map-wrap" style="margin-bottom: 14px;">
-        <iframe 
-          src="https://maps.google.com/maps?q=16.119861,79.923722&hl=en&z=17&output=embed" 
-          class="spr-footer-map-frame" 
-          title="S.P.R. Siri Dhanya Exact Location - 16°07'11.5&quot;N 79°55'25.4&quot;E, Kamepalli, Santhamaguluru X Road, Bapatla District" 
-          loading="lazy" 
-          allowfullscreen>
-        </iframe>
-        <div class="spr-map-btn-bar">
-          <a href="https://www.google.com/maps?q=16.119861,79.923722" target="_blank" rel="noopener noreferrer" class="spr-open-maps-btn">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align: middle; margin-right: 4px;"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
-            Open in Google Maps (16°07'11.5"N 79°55'25.4"E)
-          </a>
+          <!-- Contact Cards Grid -->
+          <div class="spr-fullpage-contact-grid">
+            <div class="spr-contact-card">
+              <div class="spr-contact-card-icon">📞</div>
+              <h4>Direct Calling Helplines</h4>
+              <p><strong>Primary Mobile:</strong> <a href="tel:8121158817" style="color: #2874f0; font-weight: 700;">+91 8121158817</a></p>
+              <p><strong>Management Line:</strong> <a href="tel:9441393817" style="color: #2874f0; font-weight: 700;">+91 94413 93817</a></p>
+              <p><strong>Factory Desk:</strong> <a href="tel:9492468817" style="color: #2874f0; font-weight: 700;">+91 9492468817</a></p>
+              <div style="margin-top: 12px;">
+                <a href="tel:8121158817" class="btn btn-primary" style="display: block; text-align: center; padding: 8px;">Call Management Now</a>
+              </div>
+            </div>
+
+            <div class="spr-contact-card">
+              <div class="spr-contact-card-icon">💬</div>
+              <h4>WhatsApp Desk & Email</h4>
+              <p><strong>Primary WhatsApp:</strong> +91 8121158817</p>
+              <p><strong>Dispatch WhatsApp:</strong> +91 94413 93817</p>
+              <p><strong>Official Email:</strong> <a href="mailto:sprsiridhanya6@gmail.com" style="color: #2874f0; font-weight: 700;">sprsiridhanya6@gmail.com</a></p>
+              <div style="margin-top: 12px;">
+                <a href="https://wa.me/918121158817?text=Hello%20SPR%20Siri%20Dhanya" target="_blank" class="btn btn-whatsapp" style="display: block; text-align: center; padding: 8px;">Chat on WhatsApp</a>
+              </div>
+            </div>
+
+            <div class="spr-contact-card">
+              <div class="spr-contact-card-icon">🏭</div>
+              <h4>Exact Factory Postal Address</h4>
+              <p style="line-height: 1.5;">
+                <strong>Flat/Door/Block No. 203/6-1B</strong>,<br>
+                Flat no 63, Sri Sai Balaji Nagar,<br>
+                Main Road, Santhamaguluru X Road,<br>
+                Kamepalli Village, Bapatla District,<br>
+                Andhra Pradesh, India - 523302.
+              </p>
+              <div style="font-size: 11.5px; color: #15803d; font-weight: 700; margin-top: 6px;">
+                📍 GPS: 16°07'11.5"N 79°55'25.4"E
+              </div>
+            </div>
+
+            <div class="spr-contact-card">
+              <div class="spr-contact-card-icon">🛡️</div>
+              <h4>FSSAI Certification & Timings</h4>
+              <p><strong>License Number:</strong> <code>20126152000402</code></p>
+              <p><strong>Classification:</strong> 100% Pure Vegetarian Food Processing</p>
+              <p><strong>Working Hours:</strong> Monday – Saturday<br>8:00 AM – 8:00 PM IST</p>
+              <div style="margin-top: 12px;">
+                <button type="button" class="btn btn-secondary" style="width: 100%;" onclick="openFssaiModal()">View FSSAI Certificate</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive Google Maps Section -->
+          <div style="background: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; padding: 24px; box-shadow: 0 2px 10px rgba(0,0,0,0.04); margin-bottom: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
+              <div>
+                <h3 style="margin: 0; font-size: 17px; color: #103B2B; font-weight: 800;">📍 Factory Location on Google Maps</h3>
+                <p style="margin: 3px 0 0; font-size: 13px; color: #64748b;">Kamepalli, Santhamaguluru X Road (16°07'11.5"N 79°55'25.4"E)</p>
+              </div>
+              <a href="https://www.google.com/maps?q=16.119861,79.923722" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="padding: 9px 18px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
+                🗺️ Open in Google Maps App
+              </a>
+            </div>
+            <div class="spr-footer-map-wrap" style="height: 380px;">
+              <iframe 
+                src="https://maps.google.com/maps?q=16.119861,79.923722&hl=en&z=17&output=embed" 
+                class="spr-footer-map-frame" 
+                title="S.P.R. Siri Dhanya Factory Exact Location" 
+                style="height: 100%;" 
+                loading="lazy" 
+                allowfullscreen>
+              </iframe>
+            </div>
+          </div>
         </div>
-      </div>
-
-      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-        <a href="https://wa.me/918121158817?text=Hello%20SPR%20Siri%20Dhanya" target="_blank" class="btn btn-whatsapp" style="flex: 1; text-align: center; justify-content: center;">
-          💬 WhatsApp Primary (+91 8121158817)
-        </a>
-        <a href="https://wa.me/919441393817?text=Hello%20SPR%20Siri%20Dhanya" target="_blank" class="btn btn-whatsapp" style="flex: 1; text-align: center; justify-content: center; background: #25D366;">
-          💬 WhatsApp Line 2 (+91 94413 93817)
-        </a>
-        <a href="mailto:sprsiridhanya6@gmail.com" class="btn btn-secondary" style="flex: 1; text-align: center; justify-content: center;">
-          ✉️ Send Email
-        </a>
       </div>
     </div>
   </div>
 
-  <!-- ======================================================== -->
-  <!-- MODAL: ABOUT S.P.R. SIRI DHANYA (4 Catalogue Pillars)     -->
-  <!-- ======================================================== -->
-  <div class="modal-overlay" id="aboutUsModal">
-    <div class="modal-card" style="max-width: 780px; border-top: 5px solid #e67e22;">
-      <button class="modal-close" onclick="closeAboutModal()">✕</button>
-      
-      <div style="display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #eee; padding-bottom: 12px; margin-bottom: 14px;">
-        <span style="font-size: 30px;">🌾</span>
-        <div>
-          <h3 style="margin: 0; color: #b75306; font-size: 20px;">ABOUT S.P.R. SIRI DHANYA</h3>
-          <p style="margin: 2px 0 0; font-size: 13px; color: #666;">సంప్రదాయ పోషణ – ఆధునిక సౌలభ్యం | ప్రతి గింజలో ఆరోగ్యం</p>
+    <!-- Full-Page About S.P.R. Siri Dhanya (QUICK LINKS) -->
+  <div class="modal-overlay full-page-modal" id="aboutUsModal">
+    <div class="modal-card full-page-card spr-fullpage-view">
+      <!-- Full Page Header Bar -->
+      <div class="spr-fullpage-header">
+        <div class="spr-fullpage-header-left">
+          <button class="spr-fullpage-back-btn" onclick="closeAboutModal()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+            <span>Back to Store</span>
+          </button>
+          <img src="assets/brand_logo_clean.png" alt="S.P.R. Siri Dhanya" class="spr-fullpage-logo">
+          <div class="spr-fullpage-header-titles">
+            <div class="spr-fullpage-title">ABOUT S.P.R. SIRI DHANYA</div>
+            <div class="spr-fullpage-subtitle">సంప్రదాయ పోషణ – ఆధునిక సౌలభ్యం | ప్రతి గింజలో ఆరోగ్యం</div>
+          </div>
+        </div>
+        <div class="spr-fullpage-header-right">
+          <button class="spr-fullpage-close-btn" onclick="closeAboutModal()" title="Close full page">✕</button>
         </div>
       </div>
 
-      <div style="font-size: 13.5px; line-height: 1.6; color: #333;">
-        <p style="margin-top: 0;">
-          <strong>S.P.R. Siri Dhanya</strong> was established with the sole mission of reconnecting modern families with India's ancestral superfoods — pure, unadulterated <strong>Positive Millets (సిరిధాన్యాలు)</strong>. By blending ancient Ayurvedic wisdom with state-of-the-art hygienic milling, we make traditional nutrition instant and effortless.
-        </p>
-
-        <!-- 4 Foundation Pillars from Page 2 of Catalogue PDF -->
-        <h4 style="color: #b75306; margin: 14px 0 8px 0; font-size: 15px; border-bottom: 1px dashed #e67e22; padding-bottom: 4px;">
-          🏛️ OUR 4 FOUNDATION PILLARS (ఆధార స్తంభాలు)
-        </h4>
-
-        <div class="about-pillars-grid">
-          <div class="about-pillar-card">
-            <h4>🌾 1. Handpicked Heritage Millets</h4>
-            <p><strong>సంప్రదాయ సిరిధాన్యాలు:</strong> 100% positive millets (Korralu, Samalu, Arikelu, Udalu, Andu Korralu, Ragi, Jowar) sourced directly from verified dryland farmers. Stone-milled to retain live bran and essential nutrients.</p>
+      <!-- Full Page Scrollable Body -->
+      <div class="spr-fullpage-body">
+        <div class="spr-fullpage-container">
+          <div class="spr-fullpage-hero">
+            <h2>Traditional Nutrition Reimagined for Modern Life</h2>
+            <p class="hero-subtitle">సంప్రదాయ పోషణ – ఆధునిక సౌలభ్యం | ప్రతి గింజలో ఆరోగ్యం</p>
+            <p class="hero-desc">
+              <strong>S.P.R. Siri Dhanya</strong> was established with the sole mission of reconnecting modern families with India's ancestral superfoods — pure, unadulterated <strong>Positive Millets (సిరిధాన్యాలు)</strong>. By blending ancient Ayurvedic wisdom with state-of-the-art hygienic stone milling, we make traditional nutrition instant and effortless.
+            </p>
           </div>
 
-          <div class="about-pillar-card">
-            <h4>🛡️ 2. Uncompromising Hygiene & Purity</h4>
-            <p><strong>పరిశుభ్రత మరియు స్వచ్ఛత:</strong> Certified under <strong>FSSAI Lic No: 20126152000402</strong>. Processed in cleanroom environments with zero chemical preservatives, zero artificial food coloring, zero maida, and 100% pure vegetarian assurance.</p>
+          <!-- 4 Foundation Pillars Grid -->
+          <div style="margin-bottom: 16px;">
+            <h3 style="font-size: 19px; color: #103B2B; font-weight: 800; margin: 0 0 14px;">
+              🏛️ OUR 4 FOUNDATION PILLARS (ఆధార స్తంభాలు)
+            </h3>
           </div>
 
-          <div class="about-pillar-card">
-            <h4>⏱️ 3. Healthy Food in Minimal Time</h4>
-            <p><strong>అతి తక్కువ సమయంలో ఆరోగ్యకరమైన ఆహారం:</strong> Say goodbye to overnight 8-hour soaking and grinding. Wholesome, fiber-rich dosa batter or roti dough ready to cook in just 15 minutes.</p>
-          </div>
-
-          <div class="about-pillar-card">
-            <h4>🥣 4. Modern Form for Traditional Food</h4>
-            <p><strong>సంప్రదాయ ఆహారానికి ఆధునిక రూపం:</strong> Formulated for busy working parents, diabetic care, and health enthusiasts who seek ancestral health without tedious preparation.</p>
-          </div>
-        </div>
-
-        <div class="about-cert-box">
-          <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
-            <div>
-              <strong>🏭 Exact Factory Location:</strong><br>
-              Flat/Door/Block No. 203/6-1B, Flat no 63, Sri Sai Balaji Nagar,<br>
-              Main Road, Santhamaguluru X Road, Kamepalli, Bapatla District, AP - 523302.<br>
-              <span style="font-size: 11.5px; color: #2e7d32; font-weight: 600;">📍 GPS: 16°07'11.5"N 79°55'25.4"E</span>
+          <div class="spr-fullpage-pillars-grid">
+            <div class="spr-pillar-card">
+              <span class="spr-pillar-icon">🌾</span>
+              <h3>1. Handpicked Heritage Millets</h3>
+              <div class="pillar-te">సంప్రదాయ సిరిధాన్యాలు</div>
+              <p>100% positive millets (Korralu, Samalu, Arikelu, Udalu, Andu Korralu, Ragi, Jowar) sourced directly from verified dryland farmers. Traditional stone-milling at controlled low heat retains live bran and natural micronutrients.</p>
             </div>
-            <div>
-              <strong>✉️ Email:</strong> <a href="mailto:sprsiridhanya6@gmail.com">sprsiridhanya6@gmail.com</a><br>
-              <strong>📞 Mobile:</strong> <a href="tel:8121158817">+91 8121158817</a> | <a href="tel:9441393817">+91 94413 93817</a>
+
+            <div class="spr-pillar-card">
+              <span class="spr-pillar-icon">🛡️</span>
+              <h3>2. Uncompromising Hygiene & Purity</h3>
+              <div class="pillar-te">పరిశుభ్రత మరియు స్వచ్ఛత</div>
+              <p>Certified under <strong>FSSAI Lic No: 20126152000402</strong>. Processed in cleanroom environments with zero chemical preservatives, zero artificial food coloring, zero maida, and 100% pure vegetarian assurance.</p>
+            </div>
+
+            <div class="spr-pillar-card">
+              <span class="spr-pillar-icon">⏱️</span>
+              <h3>3. Healthy Food in Minimal Time</h3>
+              <div class="pillar-te">అతి తక్కువ సమయంలో ఆరోగ్యకరమైన ఆహారం</div>
+              <p>Say goodbye to overnight 8-hour soaking, fermenting, and wet grinding. Wholesome, fiber-rich dosa batter ready to cook on your tawa in just 15 minutes by simply mixing with water.</p>
+            </div>
+
+            <div class="spr-pillar-card">
+              <span class="spr-pillar-icon">🥣</span>
+              <h3>4. Modern Form for Traditional Food</h3>
+              <div class="pillar-te">సంప్రదాయ ఆహారానికి ఆధునిక రూపం</div>
+              <p>Formulated for busy working parents, diabetic care, growing kids, and fitness enthusiasts who seek ancestral wellness without tedious preparation.</p>
             </div>
           </div>
-        </div>
 
-        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px;">
-          <button type="button" class="btn btn-secondary" onclick="closeAboutModal()">Close</button>
-          <button type="button" class="btn btn-primary" onclick="closeAboutModal(); document.getElementById('productCatalog')?.scrollIntoView({behavior: 'smooth'});">
-            🛒 Explore Millet Products
-          </button>
+          <!-- Milling & Purity Section -->
+          <div style="background: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; padding: 28px; box-shadow: 0 2px 10px rgba(0,0,0,0.04); margin-bottom: 28px;">
+            <h3 style="font-size: 18px; color: #103B2B; font-weight: 800; margin: 0 0 12px;">
+              🏭 Low-Heat Traditional Stone Milling Process
+            </h3>
+            <p style="font-size: 14px; color: #475569; line-height: 1.7; margin: 0 0 16px;">
+              Modern industrial high-speed steel mills overheat grains beyond 70°C, destroying vital dietary fibers, natural enzymes, and delicate B-complex vitamins. At S.P.R. Siri Dhanya, we mill exclusively with heavy traditional stone grinders operating at low RPM. This ensures that the natural living germ, insoluble dietary fibers, and rich mineral profile remain 100% intact from our farm to your plate.
+            </p>
+            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+              <span class="spr-trust-badge">🌾 100% Whole Grain Bran Intact</span>
+              <span class="spr-trust-badge">❄️ Low Temperature Ground (&lt;35°C)</span>
+              <span class="spr-trust-badge">❌ 0% Refined Flour / Maida</span>
+              <span class="spr-trust-badge">🛡️ Sealed in Food-Grade Standing Zipper Pouch</span>
+            </div>
+          </div>
+
+          <!-- Bottom Action Buttons -->
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; background: #ffffff; padding: 20px 24px; border-radius: 10px; border: 1px solid #e2e8f0;">
+            <div>
+              <div style="font-weight: 700; color: #103B2B; font-size: 15px;">Ready to Experience Ancestral Health?</div>
+              <div style="font-size: 13px; color: #64748b;">Explore our 5 instant millet varieties and save with combo packs.</div>
+            </div>
+            <div style="display: flex; gap: 10px;">
+              <button type="button" class="btn btn-secondary" onclick="closeAboutModal()">Back to Store</button>
+              <button type="button" class="btn btn-primary" onclick="scrollToShop()">
+                🛒 Explore All Products
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -1179,7 +1286,7 @@
           <h3 class="spr-footer-heading">QUICK LINKS</h3>
           <ul class="spr-footer-nav-list">
             <li><a href="javascript:void(0)" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">Home</a></li>
-            <li><a href="javascript:void(0)" onclick="document.getElementById('productCatalog')?.scrollIntoView({behavior: 'smooth'})">Shop</a></li>
+            <li><a href="javascript:void(0)" onclick="scrollToShop()">Shop</a></li>
             <li><a href="javascript:void(0)" onclick="openAboutModal()">About Us</a></li>
             <li><a href="javascript:void(0)" onclick="openContactModal()">Contact Us</a></li>
           </ul>
@@ -3141,38 +3248,48 @@
   <!-- ======================================================== -->
   <!-- MODAL: LEGAL, COMPLIANCE & BUSINESS POLICIES            -->
   <!-- ======================================================== -->
-  <div class="modal-overlay" id="policyModal">
-    <div class="modal-card" style="max-width: 820px; border-top: 5px solid var(--fk-blue);">
-      <button class="modal-close" onclick="closeModal('policyModal')">✕</button>
-
-      <div style="display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 12px;">
-        <span style="font-size: 26px;">📜</span>
-        <div>
-          <h3 style="margin: 0; font-size: 18px;">LEGAL, COMPLIANCE & BUSINESS POLICIES</h3>
-          <p style="margin: 2px 0 0 0; font-size: 12px; color: #666;">FSSAI Licensed • GST Registered • 100% Transparent Food Business Standards</p>
+    <!-- Full-Page Legal, Compliance & Business Policies (OUR POLICIES) -->
+  <div class="modal-overlay full-page-modal" id="policyModal">
+    <div class="modal-card full-page-card spr-fullpage-view">
+      <!-- Full Page Header Bar -->
+      <div class="spr-fullpage-header">
+        <div class="spr-fullpage-header-left">
+          <button class="spr-fullpage-back-btn" onclick="closeModal('policyModal')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+            <span>Back to Store</span>
+          </button>
+          <img src="assets/brand_logo_clean.png" alt="S.P.R. Siri Dhanya" class="spr-fullpage-logo">
+          <div class="spr-fullpage-header-titles">
+            <div class="spr-fullpage-title">LEGAL, COMPLIANCE & BUSINESS POLICIES</div>
+            <div class="spr-fullpage-subtitle">FSSAI Licensed • GST Registered • 100% Transparent Food Business Standards</div>
+          </div>
+        </div>
+        <div class="spr-fullpage-header-right">
+          <button class="spr-fullpage-close-btn" onclick="closeModal('policyModal')" title="Close full page">✕</button>
         </div>
       </div>
 
-      <div class="admin-tabs-nav" style="margin-bottom: 12px;">
-        <button class="admin-tab-btn active" id="polTabPrivacy" onclick="switchPolicyTab('privacy')">Privacy Policy</button>
-        <button class="admin-tab-btn" id="polTabTerms" onclick="switchPolicyTab('terms')">Terms & Conditions</button>
-        <button class="admin-tab-btn" id="polTabRefund" onclick="switchPolicyTab('refund')">Return & Refund</button>
-        <button class="admin-tab-btn" id="polTabShipping" onclick="switchPolicyTab('shipping')">Shipping Policy</button>
-        <button class="admin-tab-btn" id="polTabFssai" onclick="switchPolicyTab('fssai')">FSSAI & Declarations</button>
-      </div>
+      <!-- Full Page Scrollable Body -->
+      <div class="spr-fullpage-body">
+        <div class="spr-fullpage-container">
+          <!-- Policy Navigation Tabs -->
+          <div class="spr-policy-tabs-bar">
+            <button class="spr-policy-tab-btn active" id="polTabPrivacy" onclick="switchPolicyTab('privacy')">🔒 Privacy Policy</button>
+            <button class="spr-policy-tab-btn" id="polTabTerms" onclick="switchPolicyTab('terms')">⚖️ Terms & Conditions</button>
+            <button class="spr-policy-tab-btn" id="polTabRefund" onclick="switchPolicyTab('refund')">↩️ Return & Refund</button>
+            <button class="spr-policy-tab-btn" id="polTabShipping" onclick="switchPolicyTab('shipping')">🚚 Shipping Policy</button>
+            <button class="spr-policy-tab-btn" id="polTabFssai" onclick="switchPolicyTab('fssai')">🛡️ FSSAI & Quality</button>
+          </div>
 
-      <div id="policyContentBox" style="background: #fff; border: 1px solid #e0e0e0; border-radius: 6px; padding: 16px; max-height: 380px; overflow-y: auto; font-size: 13px; line-height: 1.6; color: #333;">
-        <!-- Populated dynamically based on active tab -->
+          <!-- Policy Tab Content Display -->
+          <div class="spr-policy-content-card" id="policyContentBox">
+            <!-- Populated dynamically based on active tab -->
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- ======================================================== -->
-  <!-- MODAL: ADMIN ADD / EDIT PRODUCT                         -->
-  <!-- ======================================================== -->
-    <!-- ======================================================== -->
-  <!-- MODAL: ADMIN CATEGORY & PRODUCT LINE MANAGER             -->
-  <!-- ======================================================== -->
   <div class="modal-overlay" id="categoryManagerModal" style="z-index: 10500 !important;">
     <div class="modal-card" style="max-width: 680px; border-top: 5px solid var(--fk-blue);">
       <button class="modal-close" onclick="closeCategoryManagerModal()">✕</button>
