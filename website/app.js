@@ -444,7 +444,7 @@ function filterByCategory(cat) {
   
   // Find matching nav element
   const items = Array.from(document.querySelectorAll(".category-item"));
-  const match = items.find(el => el.textContent.toLowerCase().includes(cat === 'dosa-mix' ? 'dosa' : cat));
+  const match = items.find(el => el.getAttribute("data-cat") === cat || el.textContent.toLowerCase().includes(cat === 'dosa-mix' ? 'dosa' : (cat === 'b2b' ? 'wholesale' : (cat === 'combos' ? 'combo' : cat))));
   if (match) match.classList.add("active");
 
   // Sync sidebar radio
@@ -575,9 +575,21 @@ function removeFromCart(prodId) {
 function updateCartBadge() {
   const count = state.cart.reduce((sum, item) => sum + item.qty, 0);
   const badge = document.getElementById("cartBadge");
-  badge.textContent = count;
-  badge.style.display = count > 0 ? "block" : "none";
-  document.getElementById("cartCountTitle").textContent = count;
+  if (badge) {
+    badge.textContent = count;
+    badge.style.display = count > 0 ? "flex" : "none";
+  }
+  const titleEl = document.getElementById("cartCountTitle");
+  if (titleEl) titleEl.textContent = count;
+
+  const fpBadge = document.getElementById("fullpageCartCount");
+  if (fpBadge) fpBadge.textContent = count;
+
+  const mbnBadge = document.getElementById("mobileBottomCartBadge");
+  if (mbnBadge) {
+    mbnBadge.textContent = count;
+    mbnBadge.style.display = count > 0 ? "flex" : "none";
+  }
 }
 
 function renderCartDrawer() {
@@ -628,19 +640,44 @@ function renderCartDrawer() {
   container.innerHTML = html;
 
   const savings = totalMrp - finalTotal;
-  document.getElementById("cartTotalAmount").textContent = `₹${finalTotal}`;
+  const deliveryFee = finalTotal >= 299 ? 0 : 40;
+  const payableTotal = finalTotal + deliveryFee;
+
+  const subEl = document.getElementById("cartSubtotalMrp");
+  if (subEl) subEl.textContent = `₹${totalMrp}`;
+  const discEl = document.getElementById("cartDiscountRow");
+  if (discEl) discEl.textContent = `− ₹${savings}`;
+  const delEl = document.getElementById("cartDeliveryRow");
+  if (delEl) {
+    if (deliveryFee === 0) {
+      delEl.textContent = "FREE";
+      delEl.style.color = "#15803d";
+    } else {
+      delEl.textContent = `₹${deliveryFee} (Free above ₹299)`;
+      delEl.style.color = "#b45309";
+    }
+  }
+
+  document.getElementById("cartTotalAmount").textContent = `₹${payableTotal}`;
   document.getElementById("cartSavingsAmount").textContent = `₹${savings}`;
 }
 
-function openCartDrawer() {
+function openCartDrawer(skipHistory) {
   renderCartDrawer();
-  document.getElementById("cartDrawerOverlay").classList.add("active");
-  document.getElementById("cartDrawer").classList.add("active");
+  document.getElementById("cartDrawerOverlay")?.classList.add("active");
+  document.getElementById("cartDrawer")?.classList.add("active");
+  if (window.innerWidth <= 768) {
+    document.body.style.overflow = "hidden";
+  }
+  if (!skipHistory && typeof sprPushPageState === "function") {
+    sprPushPageState("cart");
+  }
 }
 
 function closeCartDrawer() {
-  document.getElementById("cartDrawerOverlay").classList.remove("active");
-  document.getElementById("cartDrawer").classList.remove("active");
+  document.getElementById("cartDrawerOverlay")?.classList.remove("active");
+  document.getElementById("cartDrawer")?.classList.remove("active");
+  if (typeof safeRestoreBodyScroll === "function") safeRestoreBodyScroll();
 }
 
 function saveCartToStorage() {
@@ -804,6 +841,7 @@ function openProductQuickview(prodId) {
 
   document.getElementById("productModal").classList.add("active");
   document.body.style.overflow = "hidden";
+  if (typeof sprPushPageState === "function") sprPushPageState("product");
 }
 
 function closeProductModal() {
@@ -1075,9 +1113,11 @@ function openContactModal() {
   document.getElementById("contactModal").classList.add("active");
 }
 
-function openAboutModal() {
+function openAboutModal(skipHistory) {
   const m = document.getElementById("aboutUsModal");
   if (m) m.classList.add("active");
+  document.body.style.overflow = "hidden";
+  if (!skipHistory && typeof sprPushPageState === "function") sprPushPageState("about");
 }
 
 function closeAboutModal() {
@@ -1798,40 +1838,55 @@ function exportOrdersCSV() {
 }
 
 // --- Contact Chooser Modal (+91 94413 93817 & 9492468817) ---
-function openContactChooser(mode) {
+function openContactChooser(mode, skipHistory) {
   const modal = document.getElementById("contactChooserModal");
+  const headerBar = document.getElementById("chooserHeaderBar");
   const headerTitle = document.getElementById("chooserHeaderTitle");
+  const headerSub = document.getElementById("chooserHeaderSub");
+  const heroIcon = document.getElementById("chooserHeroIcon");
   const heroTitle = document.getElementById("chooserHeroTitle");
   const heroDesc = document.getElementById("chooserHeroDesc");
-  const line1 = document.getElementById("chooserLine1");
-  const line2 = document.getElementById("chooserLine2");
+  const primaryCta = document.getElementById("chooserPrimaryCta");
+  const callSec = document.getElementById("chooserCallSection");
+  const waSec = document.getElementById("chooserWhatsappSection");
 
   if (!modal) return;
 
   if (mode === "whatsapp") {
-    if (headerTitle) headerTitle.textContent = "S.P.R. SIRI DHANYA — WHATSAPP ORDER DESK";
-    if (heroTitle) heroTitle.textContent = "💬 Connect with Us on WhatsApp";
-    if (heroDesc) heroDesc.textContent = "Chat directly with our factory management desk or dispatch team on WhatsApp for orders, delivery tracking, and inquiries.";
-    if (line1) {
-      line1.href = "https://wa.me/918121158817?text=Hello%20SPR%20Siri%20Dhanya,%20I%20would%20like%20to%20order%20millet%20products.";
-      line1.textContent = "💬 WhatsApp Primary Line";
+    if (headerBar) headerBar.style.background = "#075E54";
+    if (headerTitle) headerTitle.textContent = "S.P.R. SIRI DHANYA — WHATSAPP DESK";
+    if (headerSub) headerSub.textContent = "Official WhatsApp Order & Customer Support (+91 8121158817)";
+    if (heroIcon) heroIcon.textContent = "💬";
+    if (heroTitle) heroTitle.textContent = "WhatsApp Order & Support Desk";
+    if (heroDesc) heroDesc.textContent = "Chat directly with S.P.R. Siri Dhanya on WhatsApp for instant millet orders, delivery tracking, Cash on Delivery confirmation, or supermarket wholesale inquiries.";
+    if (primaryCta) {
+      primaryCta.href = "https://wa.me/918121158817?text=Hello%20S.P.R.%20Siri%20Dhanya%2C%20I%20would%20like%20to%20order%20millet%20products.";
+      primaryCta.target = "_blank";
+      primaryCta.rel = "noopener noreferrer";
+      primaryCta.style.background = "#25D366";
+      primaryCta.style.color = "#ffffff";
+      primaryCta.textContent = "💬 Start WhatsApp Chat (+91 8121158817)";
     }
-    if (line2) {
-      line2.href = "https://wa.me/919441393817?text=Hello%20SPR%20Siri%20Dhanya,%20I%20would%20like%20to%20order%20millet%20products.";
-      line2.textContent = "💬 WhatsApp Factory Line";
-    }
+    if (callSec) callSec.style.display = "none";
+    if (waSec) waSec.style.display = "block";
+    if (!skipHistory && typeof sprPushPageState === "function") sprPushPageState("whatsapp");
   } else {
-    if (headerTitle) headerTitle.textContent = "S.P.R. SIRI DHANYA — DIRECT PHONE HELPLINE";
-    if (heroTitle) heroTitle.textContent = "📞 Call S.P.R. Siri Dhanya Directly";
-    if (heroDesc) heroDesc.textContent = "Speak directly with our management, factory supervisor, or wholesale dealership line for instant phone support.";
-    if (line1) {
-      line1.href = "tel:8121158817";
-      line1.textContent = "📞 Call Primary Line";
+    if (headerBar) headerBar.style.background = "#103B2B";
+    if (headerTitle) headerTitle.textContent = "S.P.R. SIRI DHANYA — DIRECT CALL HELPLINE";
+    if (headerSub) headerSub.textContent = "Official Factory & Customer Support Lines • Mon–Sat 8 AM – 8 PM";
+    if (heroIcon) heroIcon.textContent = "📞";
+    if (heroTitle) heroTitle.textContent = "Call S.P.R. Siri Dhanya Directly";
+    if (heroDesc) heroDesc.textContent = "Tap Call Now to speak directly with our management desk, Kamepalli stone-milling factory team, or supermarket B2B wholesale department.";
+    if (primaryCta) {
+      primaryCta.href = "tel:8121158817";
+      primaryCta.removeAttribute("target");
+      primaryCta.style.background = "#fbc02d";
+      primaryCta.style.color = "#103B2B";
+      primaryCta.textContent = "📞 Call Now: +91 8121158817";
     }
-    if (line2) {
-      line2.href = "tel:9441393817";
-      line2.textContent = "📞 Call Factory Line";
-    }
+    if (callSec) callSec.style.display = "block";
+    if (waSec) waSec.style.display = "none";
+    if (!skipHistory && typeof sprPushPageState === "function") sprPushPageState("direct-call");
   }
 
   modal.classList.add("active");
@@ -1850,14 +1905,15 @@ function initAiChat() {
   renderAiChat();
 }
 
-function toggleAiChat() {
+function toggleAiChat(forceState, skipHistory) {
   const drawer = document.getElementById("aiChatDrawer");
   if (!drawer) return;
-  state.chatOpen = !state.chatOpen;
+  state.chatOpen = typeof forceState === "boolean" ? forceState : !state.chatOpen;
   drawer.classList.toggle("active", state.chatOpen);
   if (state.chatOpen) {
     document.body.style.overflow = "hidden";
     renderAiChat();
+    if (!skipHistory && typeof sprPushPageState === "function") sprPushPageState("ai-assistant");
     setTimeout(() => {
       document.getElementById("aiUserInput")?.focus();
     }, 200);
@@ -1892,7 +1948,11 @@ function handleAiSend() {
   input.value = "";
   renderAiChat();
 
+  const typingEl = document.getElementById("aiTypingIndicator");
+  if (typingEl) typingEl.style.display = "flex";
+
   setTimeout(() => {
+    if (typingEl) typingEl.style.display = "none";
     const botReply = generateAiBotResponse(text);
     state.chatMessages.push({
       sender: "bot",
@@ -1901,7 +1961,7 @@ function handleAiSend() {
       actionBtn: botReply.actionBtn
     });
     renderAiChat();
-  }, 400);
+  }, 380);
 }
 
 
@@ -3498,14 +3558,15 @@ function downloadSavedQr(url, name) {
 }
 
 // --- Universal Business AI Voice Agent (STT & TTS) ---
-function toggleVoiceAgent() {
+function toggleVoiceAgent(forceState, skipHistory) {
   const modal = document.getElementById("voiceAgentModal");
   if (!modal) return;
-  voiceState.isOpen = !voiceState.isOpen;
+  voiceState.isOpen = typeof forceState === "boolean" ? forceState : !voiceState.isOpen;
   modal.classList.toggle("active", voiceState.isOpen);
 
   if (voiceState.isOpen) {
     document.body.style.overflow = "hidden";
+    if (!skipHistory && typeof sprPushPageState === "function") sprPushPageState("voice-ai");
   } else {
     stopVoiceListening();
     stopVoiceSpeaking();
@@ -5501,9 +5562,11 @@ function downloadSampleB2bInvoice() {
 }
 
 // --- 7. Legal & Business Compliance Policies ---
-function openPolicyModal(tab) {
+function openPolicyModal(tab, skipHistory) {
   document.getElementById("policyModal")?.classList.add("active");
+  document.body.style.overflow = "hidden";
   switchPolicyTab(tab);
+  if (!skipHistory && typeof sprPushPageState === "function") sprPushPageState("policies");
 }
 
 function switchPolicyTab(tab) {
@@ -7263,3 +7326,145 @@ function handleQuickImageSubmit(e) {
   closeModal("quickImageModal");
   showToast(`✅ Updated photo for "${p.name}"!`);
 }
+
+
+// =========================================================================
+// FULL-PAGE MOBILE NAVIGATION, BROWSER BACK ROUTER & VOICE HISTORY
+// =========================================================================
+window._sprNavDepth = 0;
+
+function sprPushPageState(viewName) {
+  try {
+    const currentView = history.state && history.state.sprView;
+    if (currentView === viewName) return;
+    history.pushState({ sprView: viewName }, "", "#" + viewName);
+    window._sprNavDepth = (window._sprNavDepth || 0) + 1;
+  } catch (e) {}
+}
+
+function sprCloseAllFullPages() {
+  if (typeof closeCartDrawer === "function") closeCartDrawer();
+  if (typeof toggleAiChat === "function" && typeof state !== "undefined" && state.chatOpen) {
+    toggleAiChat(false, true);
+  }
+  if (typeof toggleVoiceAgent === "function" && typeof voiceState !== "undefined" && voiceState.isOpen) {
+    toggleVoiceAgent(false, true);
+  }
+  if (typeof closeProductModal === "function") closeProductModal();
+  if (typeof closeAboutModal === "function") closeAboutModal();
+  ["contactChooserModal", "contactModal", "policyModal"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove("active");
+  });
+  if (typeof safeRestoreBodyScroll === "function") safeRestoreBodyScroll();
+}
+
+function sprGoBack(viewName) {
+  if (history.state && history.state.sprView && window._sprNavDepth > 0) {
+    window._sprNavDepth = Math.max(0, window._sprNavDepth - 1);
+    history.back();
+  } else {
+    sprCloseAllFullPages();
+    if (window.location.hash && window.location.hash !== "#admin") {
+      try { history.replaceState(null, "", window.location.pathname + window.location.search); } catch (e) {}
+    }
+  }
+}
+
+window.addEventListener("popstate", function(event) {
+  const targetView = event.state && event.state.sprView;
+  sprCloseAllFullPages();
+  if (targetView === "voice-ai") toggleVoiceAgent(true, true);
+  else if (targetView === "ai-assistant") toggleAiChat(true, true);
+  else if (targetView === "direct-call") openContactChooser("call", true);
+  else if (targetView === "whatsapp") openContactChooser("whatsapp", true);
+  else if (targetView === "cart") openCartDrawer(true);
+  else if (targetView === "about") openAboutModal(true);
+  else if (targetView === "policies") openPolicyModal("terms", true);
+});
+
+// Clear mobile search helper
+function clearMobileSearch() {
+  const mInput = document.getElementById("mobileSearchInput");
+  const dInput = document.getElementById("searchInput");
+  const clearBtn = document.getElementById("mobileSearchClearBtn");
+  if (mInput) mInput.value = "";
+  if (dInput) dInput.value = "";
+  if (clearBtn) clearBtn.style.display = "none";
+  state.searchQuery = "";
+  applyFilters();
+}
+
+// Wrap handleMobileSearch to toggle clear button visibility
+(function() {
+  const origMobileSearch = window.handleMobileSearch;
+  window.handleMobileSearch = function(query) {
+    const clearBtn = document.getElementById("mobileSearchClearBtn");
+    if (clearBtn) clearBtn.style.display = (query && query.trim().length > 0) ? "inline-flex" : "none";
+    if (typeof origMobileSearch === "function") origMobileSearch(query);
+  };
+})();
+
+// Mobile Bottom Nav Helpers
+function setActiveMobileBottomNav(activeId) {
+  document.querySelectorAll("#mobileBottomNav .mbn-item").forEach(btn => btn.classList.remove("active"));
+  document.getElementById(activeId)?.classList.add("active");
+}
+
+function mobileNavHome() {
+  sprCloseAllFullPages();
+  setActiveMobileBottomNav("mbnHome");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function mobileNavCategories() {
+  sprCloseAllFullPages();
+  setActiveMobileBottomNav("mbnCategories");
+  const catBar = document.querySelector(".fk-category-bar");
+  if (catBar) {
+    catBar.scrollIntoView({ behavior: "smooth", block: "center" });
+  } else if (typeof openMobileFilterDrawer === "function") {
+    openMobileFilterDrawer();
+  }
+}
+
+// Voice Conversation History Tracker
+window.voiceHistoryLog = [];
+function appendVoiceHistory(q, a) {
+  if (!q || !a) return;
+  window.voiceHistoryLog.unshift({ q, a, time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });
+  if (window.voiceHistoryLog.length > 10) window.voiceHistoryLog.pop();
+  const wrap = document.getElementById("voiceConversationHistoryWrap");
+  const list = document.getElementById("voiceConversationHistory");
+  if (wrap && list) {
+    wrap.style.display = "block";
+    list.innerHTML = window.voiceHistoryLog.map(item => `
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;font-size:12.5px;">
+        <div style="font-weight:700;color:#103B2B;">👤 ${item.q} <span style="font-weight:400;color:#94a3b8;font-size:11px;float:right;">${item.time}</span></div>
+        <div style="color:#334155;margin-top:3px;line-height:1.45;">🤖 ${item.a.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>").substring(0, 220)}${item.a.length > 220 ? "..." : ""}</div>
+      </div>
+    `).join("");
+  }
+}
+
+function clearVoiceHistory() {
+  window.voiceHistoryLog = [];
+  const wrap = document.getElementById("voiceConversationHistoryWrap");
+  const list = document.getElementById("voiceConversationHistory");
+  if (list) list.innerHTML = "";
+  if (wrap) wrap.style.display = "none";
+}
+
+// Hook processUniversalVoiceQuery so every voice Q&A is saved in history
+(function() {
+  const origProc = window.processUniversalVoiceQuery;
+  if (typeof origProc === "function") {
+    window.processUniversalVoiceQuery = function(query) {
+      const res = origProc(query);
+      if (typeof voiceState !== "undefined" && voiceState.lastAnswer) {
+        appendVoiceHistory(query, voiceState.lastAnswer);
+      }
+      return res;
+    };
+  }
+})();
