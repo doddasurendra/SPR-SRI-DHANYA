@@ -1,0 +1,55 @@
+name: Deploy to Hostinger (FTP)
+
+# Uploads the static site in website/ to spr-siridhanya.com on every push.
+# Firebase (database + storage) is untouched: the site keeps talking to the
+# same Firebase project from the browser exactly as it does today.
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+concurrency:
+  group: hostinger-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sanity check the site
+        run: |
+          test -f website/index.html
+          test -f website/app.js
+          test -f website/styles.css
+          test -f website/firebase-config.js
+
+      - name: Upload website/ over FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftp
+          port: 21
+          local-dir: ./website/
+          # Hostinger's per-domain FTP account opens in the domain's public_html.
+          server-dir: ./
+          # Only files this action uploaded before are ever removed; anything
+          # already on the server that it did not put there is left alone.
+          dangerous-clean-slate: false
+          exclude: |
+            **/.git*
+            **/.git*/**
+            screenshots/**
+            **/*.py
+            **/__pycache__/**
+            SPR_Siri_Dhanya_Firebase_Database.json
+
+      - name: Check the live site responds
+        run: |
+          sleep 5
+          code=$(curl -s -o /dev/null -w '%{http_code}' https://spr-siridhanya.com/)
+          echo "https://spr-siridhanya.com/ -> HTTP $code"
+          test "$code" = "200"

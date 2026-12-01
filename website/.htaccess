@@ -1,0 +1,7 @@
+# Same caching rule the Firebase hosting config used: always fetch fresh HTML/CSS/JS.
+DirectoryIndex index.html
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html|css|js)$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+  </FilesMatch>
+</IfModule>
