@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261201_mobile_v3">
+  <link rel="stylesheet" href="styles.css?v=20261201_catfix_v1">
 
   <!-- CRITICAL INLINE STYLES FOR IMMERSIVE FULL-PAGE MODALS & LOGOS -->
   <style id="spr-critical-fullpage-styles">
@@ -503,37 +503,37 @@
   </header>
 
   <!-- Category Nav Bar (Row of Categories with icons) -->
-  <nav class="fk-category-bar">
+  <nav class="fk-category-bar" aria-label="Product Categories">
     <div class="container category-bar-inner">
-      <div class="category-item active" data-cat="all" onclick="filterByCategory('all')">
+      <div class="category-item active" role="button" tabindex="0" data-cat="all" onclick="filterByCategory('all')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();filterByCategory('all');}">
         <div class="cat-icon">🌾</div>
         <span>All Products</span>
       </div>
-      <div class="category-item" data-cat="dosa-mix" onclick="filterByCategory('dosa-mix')">
+      <div class="category-item" role="button" tabindex="0" data-cat="dosa-mix" onclick="filterByCategory('dosa-mix')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();filterByCategory('dosa-mix');}">
         <div class="cat-icon">🥞</div>
         <span>Instant Dosa Mixes</span>
       </div>
-      <div class="category-item" data-cat="atta" onclick="filterByCategory('atta')">
+      <div class="category-item" role="button" tabindex="0" data-cat="atta" onclick="filterByCategory('atta')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();filterByCategory('atta');}">
         <div class="cat-icon">🥖</div>
         <span>Multi Grain Atta</span>
       </div>
-      <div class="category-item" data-cat="combos" onclick="filterByCategory('combos')">
+      <div class="category-item" role="button" tabindex="0" data-cat="combos" onclick="filterByCategory('combos')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();filterByCategory('combos');}">
         <div class="cat-icon">🎁</div>
         <span>Value Combos</span>
       </div>
-      <div class="category-item" data-cat="b2b" onclick="filterByCategory('b2b')">
+      <div class="category-item" role="button" tabindex="0" data-cat="b2b" onclick="filterByCategory('b2b')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();filterByCategory('b2b');}">
         <div class="cat-icon">🏬</div>
         <span>Supermarket Wholesale</span>
       </div>
-      <div class="category-item" onclick="scrollToSection('instant-features')">
+      <div class="category-item" role="button" tabindex="0" data-section="instant-features" onclick="scrollToSection('instant-features')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();scrollToSection('instant-features');}">
         <div class="cat-icon">⚡</div>
         <span>15-Min Ready Tech</span>
       </div>
-      <div class="category-item" onclick="scrollToSection('reviews')">
+      <div class="category-item" role="button" tabindex="0" data-section="reviews" onclick="scrollToSection('reviews')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();scrollToSection('reviews');}">
         <div class="cat-icon">⭐</div>
         <span>Customer Reviews</span>
       </div>
-      <div class="category-item highlight-why-cat" onclick="openWhySprModal()" title="Why Choose S.P.R. Siri Dhanya?">
+      <div class="category-item highlight-why-cat" role="button" tabindex="0" onclick="openWhySprModal()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openWhySprModal();}" title="Why Choose S.P.R. Siri Dhanya?">
         <div class="cat-icon">💡</div>
         <span style="color: #b45309; font-weight: 700;">Why S.P.R.?</span>
       </div>
@@ -771,6 +771,20 @@
           <button type="button" class="mobile-filter-btn" onclick="openMobileFilterDrawer()">
             <span class="btn-icon">⚙</span> <span>Filter</span>
             <span class="mobile-filter-badge" id="mobileFilterBadge" style="display: none;">1</span>
+          </button>
+        </div>
+
+        <!-- Active Category Header Strip -->
+        <div class="active-category-banner" id="activeCategoryBanner" aria-live="polite">
+          <div class="acb-left">
+            <span class="acb-icon" id="acbIcon">🌾</span>
+            <div>
+              <h3 class="acb-title" id="acbTitle">All Products</h3>
+              <span class="acb-count" id="acbCount">Showing all 7 products</span>
+            </div>
+          </div>
+          <button type="button" class="acb-reset-btn" id="acbResetBtn" onclick="filterByCategory('all')" style="display: none;">
+            ← View All Products
           </button>
         </div>
 
@@ -3912,7 +3926,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
   <script src="firebase-config.js"></script>
-  <script src="app.js?v=20261201_mobile_v2"></script>
+  <script src="app.js?v=20261201_catfix_v1"></script>
   <!-- ============================================== -->
   <!-- FLIPKART MOBILE BOTTOM SHEET: SORT OPTIONS     -->
   <!-- ============================================== -->
@@ -3958,7 +3972,7 @@
           <button class="sheet-cat-chip" data-cat="dosa-mix" onclick="selectMobileCat('dosa-mix', this)">Instant Dosa Mixes (4)</button>
           <button class="sheet-cat-chip" data-cat="atta" onclick="selectMobileCat('atta', this)">Multi Grain Atta (1)</button>
           <button class="sheet-cat-chip" data-cat="combos" onclick="selectMobileCat('combos', this)">5-in-1 Combo (1)</button>
-          <button class="sheet-cat-chip" data-cat="wholesale" onclick="selectMobileCat('wholesale', this)">Wholesale Carton (1)</button>
+          <button class="sheet-cat-chip" data-cat="b2b" onclick="selectMobileCat('b2b', this)">Wholesale Carton (1)</button>
         </div>
       </div>
 

@@ -4405,11 +4405,15 @@ body {
   border-radius: 14px 14px 0 0;
   z-index: 9999;
   transform: translateY(100%);
-  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.25s;
   box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.2);
 }
 .mobile-bottom-sheet.active {
   transform: translateY(0);
+  visibility: visible;
+  pointer-events: auto;
 }
 
 .sheet-header {
@@ -8641,5 +8645,100 @@ html, body {
 @media (max-width: 330px) {
   .product-grid {
     grid-template-columns: 1fr !important;
+  }
+}
+
+
+/* ==========================================================================
+   CATEGORY NAVIGATION BUG FIX (TOUCH RELIABILITY, SCROLL MARGIN, ACTIVE BANNER)
+   ========================================================================== */
+.fk-category-bar {
+  position: relative;
+  z-index: 20;
+}
+.fk-category-bar .category-item {
+  cursor: pointer !important;
+  touch-action: manipulation !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  -webkit-tap-highlight-color: rgba(16, 59, 43, 0.12) !important;
+  position: relative !important;
+  z-index: 2 !important;
+}
+.fk-category-bar .category-item:active {
+  transform: scale(0.96);
+}
+#productCatalog,
+#instant-features,
+#reviews {
+  scroll-margin-top: 118px;
+}
+
+.active-category-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #103B2B;
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin: 0 0 10px 0;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+.acb-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.acb-icon {
+  font-size: 22px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.acb-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: #103B2B;
+  line-height: 1.2;
+}
+.acb-count {
+  font-size: 11.5px;
+  color: #64748b;
+  font-weight: 600;
+}
+.acb-reset-btn {
+  background: #f0fdf4;
+  border: 1px solid #86efac;
+  color: #103B2B;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 18px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.15s, color 0.15s;
+}
+.acb-reset-btn:hover {
+  background: #103B2B;
+  color: #ffffff;
+  border-color: #103B2B;
+}
+
+@media (max-width: 768px) {
+  .active-category-banner {
+    padding: 9px 10px;
+    margin: 4px 0 8px 0;
+  }
+  .acb-title {
+    font-size: 14px;
+  }
+  .acb-reset-btn {
+    font-size: 11px;
+    padding: 5px 10px;
   }
 }

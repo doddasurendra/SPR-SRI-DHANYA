@@ -434,30 +434,124 @@ function getFilteredProducts() {
   return list;
 }
 
-function filterByCategory(cat) {
-  state.currentCategory = cat;
-  
-  // Update category bar active state
+const SPR_CATEGORY_META = {
+  "all": { title: "All Products", icon: "🌾" },
+  "dosa-mix": { title: "Instant Dosa Mixes", icon: "🥞" },
+  "atta": { title: "Multi Grain Atta", icon: "🥖" },
+  "combos": { title: "Value Combos", icon: "🎁" },
+  "b2b": { title: "Supermarket Wholesale", icon: "🏬" }
+};
+
+function normalizeCategorySlug(cat) {
+  const c = String(cat || "all").toLowerCase().trim();
+  if (c === "all" || c === "all products") return "all";
+  if (c === "dosa" || c === "dosa-mix" || c === "dosa-mixes" || c.includes("dosa")) return "dosa-mix";
+  if (c === "atta" || c === "multi-grain-atta" || c.includes("atta")) return "atta";
+  if (c === "combo" || c === "combos" || c.includes("combo")) return "combos";
+  if (c === "b2b" || c === "wholesale" || c.includes("wholesale") || c.includes("supermarket")) return "b2b";
+  return "all";
+}
+
+function updateActiveCategoryBanner(slug, count) {
+  const meta = SPR_CATEGORY_META[slug] || SPR_CATEGORY_META["all"];
+  const iconEl = document.getElementById("acbIcon");
+  const titleEl = document.getElementById("acbTitle");
+  const countEl = document.getElementById("acbCount");
+  const resetBtn = document.getElementById("acbResetBtn");
+
+  if (iconEl) iconEl.textContent = meta.icon;
+  if (titleEl) titleEl.textContent = meta.title;
+  if (countEl) {
+    const label = count === 1 ? "1 product" : `${count} products`;
+    countEl.textContent = slug === "all" ? `Showing all ${label}` : `Showing ${label} in ${meta.title}`;
+  }
+  if (resetBtn) {
+    resetBtn.style.display = slug === "all" ? "none" : "inline-flex";
+  }
+}
+
+function scrollWithHeaderOffset(element) {
+  if (!element) return;
+  const header = document.querySelector(".fk-header");
+  const headerHeight = header ? header.getBoundingClientRect().height : 104;
+  const targetY = element.getBoundingClientRect().top + window.pageYOffset - headerHeight - 10;
+  window.scrollTo({ top: Math.max(0, targetY), behavior: "smooth" });
+}
+
+function filterByCategory(cat, options = {}) {
+  const slug = normalizeCategorySlug(cat);
+  const prevCat = state.currentCategory;
+  state.currentCategory = slug;
+
+  // Close any open full-page overlays/drawers so user immediately sees products
+  if (!options.keepModals && typeof sprCloseAllFullPages === "function") {
+    sprCloseAllFullPages();
+  }
+  if (typeof closeMobileFilterDrawer === "function") closeMobileFilterDrawer();
+  if (typeof closeMobileNavDrawer === "function") closeMobileNavDrawer();
+
+  // Clear stale search text when explicitly switching category so products are never hidden
+  if (!options.keepSearch && state.searchQuery && state.searchQuery.trim() !== "") {
+    state.searchQuery = "";
+    const dInput = document.getElementById("searchInput");
+    const mInput = document.getElementById("mobileSearchInput");
+    const cBtn = document.getElementById("mobileSearchClearBtn");
+    if (dInput) dInput.value = "";
+    if (mInput) mInput.value = "";
+    if (cBtn) cBtn.style.display = "none";
+  }
+
+  // Update category bar active state & center active pill horizontally
   document.querySelectorAll(".category-item").forEach(item => {
     item.classList.remove("active");
+    item.setAttribute("aria-pressed", "false");
   });
-  
-  // Find matching nav element
-  const items = Array.from(document.querySelectorAll(".category-item"));
-  const match = items.find(el => el.getAttribute("data-cat") === cat || el.textContent.toLowerCase().includes(cat === 'dosa-mix' ? 'dosa' : (cat === 'b2b' ? 'wholesale' : (cat === 'combos' ? 'combo' : cat))));
-  if (match) match.classList.add("active");
 
-  // Sync sidebar radio
+  const items = Array.from(document.querySelectorAll(".category-item"));
+  const match = items.find(el => el.getAttribute("data-cat") === slug);
+  if (match) {
+    match.classList.add("active");
+    match.setAttribute("aria-pressed", "true");
+    try {
+      match.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    } catch (e) {}
+  }
+
+  // Sync desktop sidebar radio
   const radios = document.getElementsByName("catFilter");
   radios.forEach(r => {
-    if (r.value === cat) r.checked = true;
+    r.checked = (r.value === slug);
   });
 
-  renderProducts();
+  // Sync mobile filter bottom sheet category chips
+  if (typeof mobileSelectedCategory !== "undefined") {
+    mobileSelectedCategory = slug;
+  }
+  document.querySelectorAll(".sheet-cat-chip").forEach(chip => {
+    const chipSlug = normalizeCategorySlug(chip.getAttribute("data-cat"));
+    chip.classList.toggle("active", chipSlug === slug);
+  });
 
-  // Scroll smoothly down to store layout if on mobile
-  if (window.innerWidth < 768) {
-    document.querySelector(".store-layout")?.scrollIntoView({ behavior: 'smooth' });
+  // Render filtered products & update active category header banner
+  renderProducts();
+  const filteredCount = getFilteredProducts().length;
+  updateActiveCategoryBanner(slug, filteredCount);
+
+  // Push browser history state so Back button returns to previous category/homepage
+  if (!options.skipHistory && prevCat !== slug) {
+    try {
+      history.pushState({ sprCategory: slug }, "", "#category-" + slug);
+    } catch (e) {}
+  }
+
+  // Smooth scroll directly to the products section below sticky header (BOTH mobile & desktop!)
+  if (!options.skipScroll) {
+    setTimeout(() => {
+      const target = document.getElementById("productCatalog")
+        || document.getElementById("activeCategoryBanner")
+        || document.getElementById("productGrid");
+      scrollWithHeaderOffset(target);
+    }, 40);
   }
 }
 
@@ -1140,7 +1234,12 @@ function closeModal(id) {
 }
 
 function scrollToSection(id) {
-  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+  if (typeof sprCloseAllFullPages === "function") sprCloseAllFullPages();
+  const targetId = id === "productsSection" ? "productCatalog" : id;
+  const el = document.getElementById(targetId);
+  if (el) {
+    scrollWithHeaderOffset(el);
+  }
 }
 
 function showToast(msg) {
@@ -2267,7 +2366,7 @@ const SPR_RAG_ENGINE = {
                      `  4. S.P.R. పెసర దోశ మిక్స్ (Green Gram) — 100% గ్లూటెన్ ఫ్రీ\n\n` +
                      `• **గమనిక:** మా 'మల్టీ గ్రెయిన్ ఆటా' (Multi Grain Atta) లో సంపూర్ణ గోధుమలు కూడా ఉంటాయి కాబట్టి అది గ్లూటెన్-ఫ్రీ కాదు. గ్లూటెన్ అలర్జీ లేదా సీలియాక్ ఉన్నవారు మా 4 రకాల దోశ మిక్స్‌లను నిస్సందేహంగా తీసుకోవచ్చు!`,
           voiceScript: "మన రాగి, జొన్న, కొర్ర మరియు పెసర దోశ మిక్స్‌లు నూరు శాతం సహజమైన గ్లూటెన్-ఫ్రీ ఉత్పత్తులు. సీలియాక్ లేదా గ్లూటెన్ అలర్జీ ఉన్నవారు వీటిని నిరభ్యంతరంగా తీసుకోవచ్చు!",
-          actionBtn: { text: "🌾 View Dosa Mixes", action: "filterByCategory('dosa')" }
+          actionBtn: { text: "🌾 View Dosa Mixes", action: "filterByCategory('dosa-mix')" }
         };
       } else {
         return {
@@ -2279,7 +2378,7 @@ const SPR_RAG_ENGINE = {
                      `  4. S.P.R. Instant Pesara Dosa Mix (Whole Moong)\n\n` +
                      `• **Allergy Notice:** All four instant dosa mixes are inherently gluten-free. Note that our *Multi Grain Atta (1 KG)* contains whole-grain wheat alongside 6 other super grains and is therefore not gluten-free.`,
           voiceScript: "Our Ragi, Jowar, Korra, and Pesara dosa mixes are 100% naturally gluten-free and completely safe for individuals with gluten sensitivities!",
-          actionBtn: { text: "🌾 View Dosa Mixes", action: "filterByCategory('dosa')" }
+          actionBtn: { text: "🌾 View Dosa Mixes", action: "filterByCategory('dosa-mix')" }
         };
       }
     }
@@ -2821,7 +2920,7 @@ const SPR_RAG_ENGINE = {
                    `3. **దోశ వేయండి:** దోశ పెనంను మీడియం వేడి చేసి, ఒక గరిటె పిండిని పోసి గుండ్రంగా పలుచగా పరవండి. చుట్టూ కొద్దిగా స్వచ్ఛమైన నెయ్యి లేదా నూనె వేయండి.\n` +
                    `4. **సర్వ్ చేయండి:** దోరగా బంగారు రంగులో కాలిన తర్వాత తీసి చట్నీ లేదా సాంబారుతో వేడివేడిగా ఆస్వాదించండి!`,
         voiceScript: "తయారీ విధానం చాలా సులభం: ఒక కప్పు S.P.R. దోశ మిక్స్‌కు ఒకటింపావు కప్పు నీళ్లు కలిపి 15 నిమిషాలు నాననివ్వండి. మీడియం వేడి పెనంపై పోసి కొద్దిగా నెయ్యి లేదా నూనె వేసి దోరగా కాల్చితే హోటల్ స్టైల్ క్రిస్పీ దోశ సిద్ధం!",
-        actionBtn: { text: "🛒 Buy Dosa Mix Now", action: "filterByCategory('dosa')" }
+        actionBtn: { text: "🛒 Buy Dosa Mix Now", action: "filterByCategory('dosa-mix')" }
       };
     }
 
@@ -6323,9 +6422,12 @@ function closeMobileFilterDrawer() {
 let mobileSelectedCategory = "all";
 
 function selectMobileCat(cat, btn) {
-  mobileSelectedCategory = cat;
+  const slug = normalizeCategorySlug(cat);
+  mobileSelectedCategory = slug;
   document.querySelectorAll(".sheet-cat-chip").forEach(c => c.classList.remove("active"));
   if (btn) btn.classList.add("active");
+  if (typeof updateMobileFilters === "function") updateMobileFilters();
+  filterByCategory(slug);
 }
 
 function updateMobileFilters() {
@@ -6350,9 +6452,9 @@ function applyMobileFiltersAndClose() {
   filterByCategory(mobileSelectedCategory);
 
   // Sync desktop price checkboxes
-  const p1 = document.getElementById("price1");
-  const p2 = document.getElementById("price2");
-  const p3 = document.getElementById("price3");
+  const p1 = document.getElementById("price120");
+  const p2 = document.getElementById("price140");
+  const p3 = document.getElementById("priceAbove");
   const pAssure = document.getElementById("assuredOnly");
   const pRating = document.getElementById("rating4");
 
@@ -7373,6 +7475,7 @@ function sprGoBack(viewName) {
 
 window.addEventListener("popstate", function(event) {
   const targetView = event.state && event.state.sprView;
+  const targetCat = event.state && event.state.sprCategory;
   sprCloseAllFullPages();
   if (targetView === "voice-ai") toggleVoiceAgent(true, true);
   else if (targetView === "ai-assistant") toggleAiChat(true, true);
@@ -7381,6 +7484,27 @@ window.addEventListener("popstate", function(event) {
   else if (targetView === "cart") openCartDrawer(true);
   else if (targetView === "about") openAboutModal(true);
   else if (targetView === "policies") openPolicyModal("terms", true);
+  else if (targetCat) {
+    filterByCategory(targetCat, { skipHistory: true });
+  } else if (state.currentCategory && state.currentCategory !== "all") {
+    filterByCategory("all", { skipHistory: true, skipScroll: true });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+});
+
+// Support direct category hash links on initial load (e.g., #category-dosa-mix)
+window.addEventListener("DOMContentLoaded", function() {
+  const h = window.location.hash || "";
+  if (h.startsWith("#category-")) {
+    const slug = h.replace("#category-", "");
+    setTimeout(() => filterByCategory(slug, { skipHistory: true }), 180);
+  } else {
+    setTimeout(() => {
+      if (typeof updateActiveCategoryBanner === "function" && typeof PRODUCTS !== "undefined") {
+        updateActiveCategoryBanner(state.currentCategory || "all", getFilteredProducts().length);
+      }
+    }, 150);
+  }
 });
 
 // Clear mobile search helper
@@ -7420,11 +7544,11 @@ function mobileNavHome() {
 function mobileNavCategories() {
   sprCloseAllFullPages();
   setActiveMobileBottomNav("mbnCategories");
-  const catBar = document.querySelector(".fk-category-bar");
-  if (catBar) {
-    catBar.scrollIntoView({ behavior: "smooth", block: "center" });
-  } else if (typeof openMobileFilterDrawer === "function") {
+  if (typeof openMobileFilterDrawer === "function") {
     openMobileFilterDrawer();
+  } else {
+    const catBar = document.querySelector(".fk-category-bar");
+    if (catBar) scrollWithHeaderOffset(catBar);
   }
 }
 
