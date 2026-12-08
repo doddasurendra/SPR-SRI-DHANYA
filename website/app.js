@@ -4530,7 +4530,9 @@ window.goToStep = function(stepNum) {
 };
 
 // --- 3. Seamless Direct E-Commerce Order Placement & Instant Confirmation ---
-window.processPayment = function() {
+// `rzp` is the server-verified Razorpay payment ({ paymentId, orderId, method, amount })
+// for online payments; it is omitted for Cash on Delivery.
+window.finalizeOrder = function(rzp) {
   const name = document.getElementById("custName")?.value || "Valued Customer";
   const phone = document.getElementById("custPhone")?.value || "9492468817";
   const email = document.getElementById("custEmail")?.value || "customer@sprsiridhanya.com";
@@ -4572,12 +4574,14 @@ window.processPayment = function() {
   const selectedMethod = (state.selectedPayment || 'upi').toUpperCase();
   const now = new Date();
   const dateStr = now.toISOString().replace('T', ' ').substring(0, 19);
-  const txnId = selectedMethod === 'COD' 
-    ? ("COD-" + Math.floor(100000 + Math.random() * 900000))
-    : ("UPI-SPR-" + Math.floor(100000 + Math.random() * 900000));
-  
-  const payStatus = selectedMethod === 'COD' ? "Pending on Delivery" : `Paid Online (${txnId})`;
-  const payName = selectedMethod === 'COD' ? "Cash on Delivery (COD)" : `${selectedMethod} Instant Payment`;
+  const txnId = rzp
+    ? rzp.paymentId
+    : ("COD-" + Math.floor(100000 + Math.random() * 900000));
+
+  const payStatus = rzp ? `Paid Online via Razorpay (${txnId})` : "Pending on Delivery";
+  const payName = rzp
+    ? `Razorpay ${(rzp.method || selectedMethod).toUpperCase()}`
+    : "Cash on Delivery (COD)";
 
   // Create Order Record
   const newOrder = {
@@ -4588,7 +4592,8 @@ window.processPayment = function() {
     paymentStatus: payStatus,
     txnId,
     paymentId: txnId,
-    amountPaid: finalTotal,
+    razorpayOrderId: rzp ? rzp.orderId : null,
+    amountPaid: rzp ? rzp.amount : finalTotal,
     subtotal,
     discount: couponDiscount,
     couponUsed: state.appliedCoupon ? state.appliedCoupon.code : null,

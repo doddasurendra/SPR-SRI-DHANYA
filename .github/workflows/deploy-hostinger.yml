@@ -25,6 +25,19 @@ jobs:
           test -f website/styles.css
           test -f website/firebase-config.js
 
+      - name: Write Razorpay keys from repository secrets
+        env:
+          RAZORPAY_KEY_ID: ${{ secrets.RAZORPAY_KEY_ID }}
+          RAZORPAY_KEY_SECRET: ${{ secrets.RAZORPAY_KEY_SECRET }}
+        run: |
+          if [ -z "$RAZORPAY_KEY_ID" ] || [ -z "$RAZORPAY_KEY_SECRET" ]; then
+            echo "::warning::RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET secrets not set; online payments stay disabled."
+            exit 0
+          fi
+          php -r '$c = ["key_id" => getenv("RAZORPAY_KEY_ID"), "key_secret" => getenv("RAZORPAY_KEY_SECRET")];
+            file_put_contents("website/api/razorpay-config.php", "<?php\nreturn " . var_export($c, true) . ";\n");'
+          php -l website/api/razorpay-config.php
+
       - name: Upload website/ over FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:

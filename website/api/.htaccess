@@ -1,0 +1,4 @@
+# Never serve the generated secrets file directly.
+<Files "razorpay-config.php">
+  Require all denied
+</Files>

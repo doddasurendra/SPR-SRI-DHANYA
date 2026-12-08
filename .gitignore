@@ -44,3 +44,6 @@ Thumbs.db
 
 # Firebase CLI cache
 .firebase/
+
+# Razorpay keys, written by the deploy workflow from GitHub secrets
+website/api/razorpay-config.php
