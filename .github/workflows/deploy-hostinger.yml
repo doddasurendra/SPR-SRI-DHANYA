@@ -25,18 +25,57 @@ jobs:
           test -f website/styles.css
           test -f website/firebase-config.js
 
-      - name: Write Razorpay keys from repository secrets
+      - name: Write Razorpay & Notification config from repository secrets
         env:
           RAZORPAY_KEY_ID: ${{ secrets.RAZORPAY_KEY_ID }}
           RAZORPAY_KEY_SECRET: ${{ secrets.RAZORPAY_KEY_SECRET }}
+          RAZORPAY_WEBHOOK_SECRET: ${{ secrets.RAZORPAY_WEBHOOK_SECRET }}
+          NOTIFY_EMAIL: ${{ secrets.NOTIFY_EMAIL }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+          SMTP_SECURE: ${{ secrets.SMTP_SECURE }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          WHATSAPP_TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
+          WHATSAPP_PHONE_NUMBER_ID: ${{ secrets.WHATSAPP_PHONE_NUMBER_ID }}
+          WHATSAPP_TO: ${{ secrets.WHATSAPP_TO }}
+          WHATSAPP_TEMPLATE_NAME: ${{ secrets.WHATSAPP_TEMPLATE_NAME }}
+          WHATSAPP_TEMPLATE_LANG: ${{ secrets.WHATSAPP_TEMPLATE_LANG }}
+          ADMIN_NOTIFY_KEY: ${{ secrets.ADMIN_NOTIFY_KEY }}
         run: |
           if [ -z "$RAZORPAY_KEY_ID" ] || [ -z "$RAZORPAY_KEY_SECRET" ]; then
             echo "::warning::RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET secrets not set; online payments stay disabled."
-            exit 0
           fi
-          php -r '$c = ["key_id" => getenv("RAZORPAY_KEY_ID"), "key_secret" => getenv("RAZORPAY_KEY_SECRET")];
-            file_put_contents("website/api/razorpay-config.php", "<?php\nreturn " . var_export($c, true) . ";\n");'
-          php -l website/api/razorpay-config.php
+          php -r '
+            $keys = [
+              "key_id" => "RAZORPAY_KEY_ID",
+              "key_secret" => "RAZORPAY_KEY_SECRET",
+              "webhook_secret" => "RAZORPAY_WEBHOOK_SECRET",
+              "notify_email" => "NOTIFY_EMAIL",
+              "smtp_host" => "SMTP_HOST",
+              "smtp_port" => "SMTP_PORT",
+              "smtp_user" => "SMTP_USER",
+              "smtp_pass" => "SMTP_PASS",
+              "smtp_from" => "SMTP_FROM",
+              "smtp_secure" => "SMTP_SECURE",
+              "resend_api_key" => "RESEND_API_KEY",
+              "whatsapp_token" => "WHATSAPP_TOKEN",
+              "whatsapp_phone_number_id" => "WHATSAPP_PHONE_NUMBER_ID",
+              "notify_whatsapp" => "WHATSAPP_TO",
+              "whatsapp_template_name" => "WHATSAPP_TEMPLATE_NAME",
+              "whatsapp_template_lang" => "WHATSAPP_TEMPLATE_LANG",
+              "admin_notify_key" => "ADMIN_NOTIFY_KEY",
+            ];
+            $c = [];
+            foreach ($keys as $k => $env) {
+              $v = getenv($env);
+              if ($v !== false && trim($v) !== "") $c[$k] = trim($v);
+            }
+            file_put_contents("website/api/razorpay-config.php", "<?php\nreturn " . var_export($c, true) . ";\n");
+          '
+          for f in website/api/*.php; do php -l "$f"; done
 
       - name: Upload website/ over FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
@@ -58,6 +97,7 @@ jobs:
             screenshots/**
             **/*.py
             **/__pycache__/**
+            api/data/*.json
             SPR_Siri_Dhanya_Firebase_Database.json
 
       - name: Check the live site responds

@@ -1,0 +1,2 @@
+# Deny all direct HTTP access to stored order and notification logs.
+Require all denied

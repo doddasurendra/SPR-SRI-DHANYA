@@ -47,3 +47,4 @@ Thumbs.db
 
 # Razorpay keys, written by the deploy workflow from GitHub secrets
 website/api/razorpay-config.php
+website/api/data/*.json

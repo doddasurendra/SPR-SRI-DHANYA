@@ -3269,6 +3269,7 @@ function handleAdminLoginSubmit(e) {
 
   if (u === "SPR SIRI DHANYA" && p === "SPR SIRI DHANYA @2026") {
     sessionStorage.setItem("spr_admin_auth", "true");
+    sessionStorage.setItem("spr_admin_pass", p);
     closeModal("adminLoginModal");
     openAdminModal();
     showToast("👑 Verified Administrator: SPR SIRI DHANYA");
@@ -3283,6 +3284,7 @@ function handleAdminLoginSubmit(e) {
 
 function adminLogout() {
   sessionStorage.removeItem("spr_admin_auth");
+  sessionStorage.removeItem("spr_admin_pass");
   closeModal("adminModal");
   showToast("🚪 Logged out from Admin Portal.");
 }
@@ -4639,6 +4641,20 @@ window.finalizeOrder = function(rzp) {
   state.orders.unshift(newOrder);
   saveOrdersDatabase();
 
+  // Notify backend for Cash on Delivery orders (non-blocking)
+  if (!rzp) {
+    fetch("api/razorpay.php?action=cod_order", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        orderId,
+        amount: finalTotal,
+        customer: { name, phone, email, address: fullAddress },
+        items: orderItems
+      })
+    }).catch(() => {});
+  }
+
   // Sync to Google Cloud Firestore if connected
   if (typeof syncSingleOrderToFirestore === "function") {
     syncSingleOrderToFirestore(newOrder);
@@ -5014,7 +5030,7 @@ function switchAdminTab(tabName) {
   document.querySelectorAll(".admin-tab-btn").forEach(b => b.classList.remove("active"));
   
   // Hide all tab containers
-  const tabs = ["Dashboard", "Orders", "Products", "Inventory", "Customers", "Payments", "Coupons", "Shipping", "Reviews", "Wholesale", "Qr", "Knowledge", "Reports", "Settings"];
+  const tabs = ["Dashboard", "Orders", "Products", "Inventory", "Customers", "Payments", "Notifications", "Coupons", "Shipping", "Reviews", "Wholesale", "Qr", "Knowledge", "Reports", "Settings"];
   tabs.forEach(t => {
     const el = document.getElementById(`adminTab${t}Content`);
     if (el) el.style.display = "none";
@@ -5039,6 +5055,7 @@ function switchAdminTab(tabName) {
   else if (tabName === "inventory") renderAdminInventoryTable();
   else if (tabName === "customers") renderAdminCustomersTable();
   else if (tabName === "payments") renderAdminPaymentsTable();
+  else if (tabName === "notifications") renderAdminNotificationsTab();
   else if (tabName === "coupons") renderAdminCouponsTable();
   else if (tabName === "shipping") renderAdminShippingTable();
   else if (tabName === "reviews") renderAdminReviewsTable();
@@ -7631,5 +7648,155 @@ function clearVoiceHistory() {
   if (list) list.innerHTML = "";
   if (wrap) wrap.style.display = "none";
 }
+
+// =========================================================================
+// ADMIN NOTIFICATION MANAGEMENT (RAZORPAY EMAIL & WHATSAPP LOGS + RETRY)
+// =========================================================================
+function getAdminNotifyKey() {
+  return sessionStorage.getItem("spr_admin_pass") || "";
+}
+
+function formatNotifyBadge(chObj) {
+  if (!chObj || !chObj.status) return '<span style="color:#94a3b8;">—</span>';
+  const st = chObj.status;
+  const errTip = chObj.error ? ` title="${String(chObj.error).replace(/"/g, "&quot;")}"` : "";
+  if (st === "sent") {
+    return `<span style="background:#dcfce7;color:#166534;padding:3px 8px;border-radius:12px;font-size:11px;font-weight:700;"${errTip}>✅ Sent (${chObj.provider || "ok"})</span>`;
+  }
+  if (st === "failed") {
+    const shortErr = chObj.error ? `<div style="font-size:10px;color:#b91c1c;margin-top:3px;max-width:190px;word-break:break-word;">${String(chObj.error).slice(0, 90)}</div>` : "";
+    return `<span style="background:#fee2e2;color:#991b1b;padding:3px 8px;border-radius:12px;font-size:11px;font-weight:700;"${errTip}>❌ Failed</span>${shortErr}`;
+  }
+  return `<span style="background:#f1f5f9;color:#475569;padding:3px 8px;border-radius:12px;font-size:11px;font-weight:700;">⏭️ ${st}</span>`;
+}
+
+async function renderAdminNotificationsTab() {
+  const tbody = document.getElementById("adminNotificationsTableBody");
+  const strip = document.getElementById("adminNotifyConfigStrip");
+  if (!tbody) return;
+
+  const adminKey = getAdminNotifyKey();
+  if (!adminKey) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#b45309;padding:18px;">Please log out and sign in again to Admin Portal to unlock live notification logs.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;padding:18px;">Loading live server notification history...</td></tr>';
+
+  try {
+    const resp = await fetch("api/notifications.php?action=summary", {
+      headers: { "X-Admin-Key": adminKey },
+      cache: "no-store"
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.ok) {
+      throw new Error(data.error || `HTTP ${resp.status}`);
+    }
+
+    const s = data.stats || {};
+    const c = data.config_status || {};
+
+    const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    setTxt("ntfStatSuccess", s.total_successful ?? 0);
+    setTxt("ntfStatPending", s.pending_payments ?? 0);
+    setTxt("ntfStatFailed", s.failed_payments ?? 0);
+    setTxt("ntfStatOrders", s.total_orders ?? 0);
+    setTxt("ntfStatEmail", `${s.email_sent ?? 0} / ${s.email_failed ?? 0}`);
+    setTxt("ntfStatWhatsapp", `${s.whatsapp_sent ?? 0} / ${s.whatsapp_failed ?? 0}`);
+
+    if (strip) {
+      const pill = (ok, label) => `<span style="padding:3px 9px;border-radius:14px;font-weight:700;background:${ok ? "#dcfce7" : "#fef3c7"};color:${ok ? "#166534" : "#92400e"};">${ok ? "✅" : "⚠️"} ${label}</span>`;
+      strip.innerHTML = [
+        pill(c.webhook_configured, "Razorpay Webhook Secret"),
+        pill(c.email_smtp_configured || c.email_resend_configured, `Email (${c.notify_email || "sprsiridhanya6@gmail.com"})`),
+        pill(c.whatsapp_configured, `WhatsApp Cloud API (${c.notify_whatsapp || "+918121158817"})`),
+        `<span style="color:#475569;margin-left:auto;">Webhook URL: <code>https://spr-siridhanya.com/api/razorpay-webhook.php</code></span>`
+      ].join("");
+    }
+
+    const logs = data.logs || [];
+    if (logs.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;padding:24px;">No payment notifications logged yet. Click <strong>Test Email</strong> or <strong>Test Both</strong> above to verify delivery!</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = logs.map(entry => {
+      const p = entry.payload || {};
+      const emailFailed = entry.email && entry.email.status === "failed";
+      const waFailed = entry.whatsapp && entry.whatsapp.status === "failed";
+      const retryChannel = (emailFailed && waFailed) ? "both" : (emailFailed ? "email" : (waFailed ? "whatsapp" : "both"));
+      const retryLabel = (emailFailed || waFailed) ? "🔁 Retry Failed" : "🔁 Resend";
+      const retryCountBadge = entry.retry_count > 0 ? `<div style="font-size:10px;color:#64748b;margin-top:2px;">Retried ${entry.retry_count}x</div>` : "";
+
+      return `
+        <tr>
+          <td style="font-size:11.5px;white-space:nowrap;">${entry.timestamp_ist || ""}</td>
+          <td>
+            <strong style="font-size:12px;color:#103B2B;">${String(entry.event_type || "").toUpperCase()}</strong>
+            <div style="font-size:11px;color:#64748b;">${p.payment_status || ""}</div>
+          </td>
+          <td style="font-family:monospace;font-size:11px;">
+            <div>Ord: ${p.order_id || "—"}</div>
+            <div style="color:#64748b;">Pay: ${p.razorpay_payment_id || "—"}</div>
+          </td>
+          <td style="font-size:12px;">
+            <strong>${p.customer_name || "Not provided"}</strong> (${p.customer_phone || "—"})
+            <div style="font-weight:800;color:#103B2B;">₹${Number(p.amount || 0).toFixed(2)}</div>
+          </td>
+          <td>${formatNotifyBadge(entry.email)}</td>
+          <td>${formatNotifyBadge(entry.whatsapp)}</td>
+          <td>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="retryAdminNotification('${entry.log_id}', '${retryChannel}')" style="font-size:11px;padding:5px 9px;">${retryLabel}</button>
+            ${retryCountBadge}
+          </td>
+        </tr>
+      `;
+    }).join("");
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#b91c1c;padding:18px;">Could not reach live server notification API (<code>api/notifications.php</code>): ${err.message}. This works live on Hostinger (https://spr-siridhanya.com).</td></tr>`;
+  }
+}
+
+async function retryAdminNotification(logId, channel) {
+  const adminKey = getAdminNotifyKey();
+  if (!adminKey) return showToast("Admin authentication required.");
+  showToast(`Retrying ${channel} notification for ${logId}...`);
+  try {
+    const resp = await fetch("api/notifications.php?action=retry", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Admin-Key": adminKey },
+      body: JSON.stringify({ log_id: logId, channel })
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.ok) throw new Error(data.error || "Retry failed");
+    showToast("✅ Notification retry processed! Refreshing status...");
+    renderAdminNotificationsTab();
+  } catch (err) {
+    showToast(`❌ Retry error: ${err.message}`);
+  }
+}
+
+async function sendAdminTestNotification(channel) {
+  const adminKey = getAdminNotifyKey();
+  if (!adminKey) return showToast("Admin authentication required.");
+  showToast(`Sending [TEST] notification via ${channel}...`);
+  try {
+    const resp = await fetch("api/notifications.php?action=test_notification", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Admin-Key": adminKey },
+      body: JSON.stringify({ channel, event_type: "payment_captured" })
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.ok) throw new Error(data.error || "Test failed");
+    const entry = data.result && data.result.entry;
+    const eSt = entry?.email?.status || "—";
+    const wSt = entry?.whatsapp?.status || "—";
+    showToast(`Test done — Email: ${eSt} | WhatsApp: ${wSt}`);
+    renderAdminNotificationsTab();
+  } catch (err) {
+    showToast(`❌ Test error: ${err.message}`);
+  }
+}
+
 
 // Voice history logging is integrated directly inside processUniversalVoiceQuery()

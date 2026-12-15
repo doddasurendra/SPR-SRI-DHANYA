@@ -78,14 +78,31 @@
       const name = val("custName");
       const phone = val("custPhone");
       const email = val("custEmail");
+      const fullAddress = [val("custAddress"), val("custLocality"), val("custCity"), val("custState"), val("custPincode")]
+        .filter(Boolean)
+        .join(", ");
+      const itemizedCart = state.cart.map(ci => {
+        const prod = PRODUCTS.find(p => p.id === ci.id);
+        return {
+          id: ci.id,
+          name: prod ? prod.name : `Product #${ci.id}`,
+          qty: ci.qty,
+          price: prod ? prod.price : 0,
+        };
+      });
       const order = await postJson("create_order", {
         amount,
         receipt: "SPR" + Date.now(),
+        method,
+        customer: { name, phone, email, address: fullAddress },
+        items: itemizedCart,
         notes: {
           customer: name,
           phone,
+          email,
           pincode: val("custPincode"),
-          items: state.cart.map(ci => `${ci.qty}x#${ci.id}`).join(", "),
+          address: fullAddress.slice(0, 240),
+          items: itemizedCart.map(it => `${it.qty}x ${it.name}`).join(", ").slice(0, 240),
         },
       });
 
@@ -115,7 +132,15 @@
         modal: { ondismiss: () => setBusy(false) },
       });
       rzp.on("payment.failed", r => {
-        showToast(`Payment failed: ${r.error?.description || "please try again"}`);
+        const desc = r.error?.description || "Payment failed";
+        showToast(`Payment failed: ${desc}`);
+        postJson("payment_failed", {
+          razorpay_order_id: r.error?.metadata?.order_id || order.orderId,
+          razorpay_payment_id: r.error?.metadata?.payment_id || "",
+          reason: `${desc}${r.error?.reason ? " (" + r.error.reason + ")" : ""}`,
+          amount,
+          customer: { name, phone, email },
+        }).catch(() => {});
         setBusy(false);
       });
       rzp.open();

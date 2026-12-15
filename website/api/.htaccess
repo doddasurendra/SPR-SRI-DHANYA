@@ -1,4 +1,7 @@
-# Never serve the generated secrets file directly.
+# Never serve the generated secrets file or stored JSON logs directly.
 <Files "razorpay-config.php">
   Require all denied
 </Files>
+<FilesMatch "\.json$">
+  Require all denied
+</FilesMatch>
