@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261201_catfix_v1">
+  <link rel="stylesheet" href="styles.css?v=20261215_checkout_v1">
 
   <!-- CRITICAL INLINE STYLES FOR IMMERSIVE FULL-PAGE MODALS & LOGOS -->
   <style id="spr-critical-fullpage-styles">
@@ -247,6 +247,39 @@
       flex-direction: column !important;
       overflow: hidden !important;
       background: #f8fafc !important;
+    }
+    /* Full-Page Checkout Overrides */
+    #checkoutModal.full-page-modal .checkout-modal-card {
+      width: 100vw !important;
+      max-width: 100vw !important;
+      height: 100vh !important;
+      max-height: 100vh !important;
+      border-radius: 0 !important;
+      border: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      overflow: hidden !important;
+      background: #f8fafc !important;
+    }
+    @media (max-width: 768px) {
+      #checkoutModal .form-grid {
+        grid-template-columns: 1fr !important;
+      }
+      #checkoutModal .spr-fullpage-container {
+        padding: 16px 14px !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+      }
+      #checkoutModal .form-group input,
+      #checkoutModal .form-group select {
+        width: 100% !important;
+        box-sizing: border-box !important;
+      }
+      #checkoutModal .step-circle {
+        flex-shrink: 0 !important;
+      }
     }
     /* Full-Page Contact Chooser Overrides */
     #contactChooserModal.full-page-modal .contact-chooser-card {
@@ -943,11 +976,30 @@
     </div>
   </aside>
 
-  <!-- Flipkart-Style Checkout Modal with Complete Payment Methods -->
-  <div class="modal-overlay" id="checkoutModal">
-    <div class="modal-card checkout-modal-card">
-      <button class="modal-close" onclick="closeCheckoutModal()">✕</button>
-      
+  <!-- Flipkart-Style Checkout Modal (Full Page) with Complete Payment Methods -->
+  <div class="modal-overlay full-page-modal" id="checkoutModal">
+    <div class="modal-card full-page-card spr-fullpage-view checkout-modal-card">
+      <!-- Full Page Header Bar -->
+      <div class="spr-fullpage-header">
+        <div class="spr-fullpage-header-left">
+          <button type="button" class="spr-fullpage-back-btn" onclick="sprGoBack('checkout')" aria-label="Back to Store">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+            <span>Back</span>
+          </button>
+          <img src="assets/siri_dhanya_official_logo.png" alt="S.P.R. Siri Dhanya" class="spr-fullpage-logo" height="38" style="height: 38px !important; max-height: 38px !important; width: auto !important; max-width: 120px !important; object-fit: contain !important; background: #ffffff !important; padding: 2px 6px !important; border-radius: 4px !important; display: inline-block !important;">
+          <div class="spr-fullpage-header-titles">
+            <div class="spr-fullpage-title">S.P.R. SIRI DHANYA — SECURE CHECKOUT</div>
+            <div class="spr-fullpage-subtitle">Delivery Address • Order Summary • Safe Payment Options</div>
+          </div>
+        </div>
+        <div class="spr-fullpage-header-right">
+          <button type="button" class="spr-fullpage-close-btn" onclick="sprGoBack('checkout')" title="Close Checkout">✕</button>
+        </div>
+      </div>
+
+      <!-- Full Page Scrollable Body -->
+      <div class="spr-fullpage-body">
+        <div class="spr-fullpage-container" style="max-width: 1020px; background: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; padding: 24px; box-shadow: 0 2px 12px rgba(0,0,0,0.05);">
       <!-- Checkout Stepper Bar -->
       <div class="checkout-stepper">
         <div class="step-item active" id="stepIndicator1">
@@ -972,32 +1024,33 @@
         <div class="form-grid">
           <div class="form-group">
             <label>Full Name *</label>
-            <input type="text" id="custName" placeholder="Enter full name" value="Venkatesh Kumar">
+            <input type="text" id="custName" placeholder="Enter your full name" value="" autocomplete="name">
           </div>
           <div class="form-group">
             <label>10-digit Mobile Number *</label>
-            <input type="tel" id="custPhone" placeholder="Mobile number" value="9492468817">
+            <input type="tel" id="custPhone" placeholder="Enter 10-digit mobile number" value="" maxlength="10" autocomplete="tel">
           </div>
           <div class="form-group">
             <label>Pincode *</label>
-            <input type="text" id="custPincode" placeholder="6-digit PIN code" value="523302">
+            <input type="text" id="custPincode" placeholder="Enter 6-digit PIN code" value="" maxlength="6" autocomplete="postal-code">
           </div>
           <div class="form-group">
             <label>Locality / Town *</label>
-            <input type="text" id="custLocality" placeholder="Locality" value="Kamepalli">
+            <input type="text" id="custLocality" placeholder="Enter village, town, or locality" value="">
           </div>
           <div class="form-group full-width">
             <label>Flat, House No., Building, Apartment *</label>
-            <input type="text" id="custAddress" placeholder="Address" value="Flat/Door/Block No. 203/6-1B, Flat no 63, Sri Sai Balaji Nagar, Main Road">
+            <input type="text" id="custAddress" placeholder="Enter flat / house no., building, street, landmark" value="" autocomplete="street-address">
           </div>
           <div class="form-group">
             <label>City / District *</label>
-            <input type="text" id="custCity" placeholder="City" value="Santhamaguluru X Road / Bapatla">
+            <input type="text" id="custCity" placeholder="Enter city or district" value="" autocomplete="address-level2">
           </div>
           <div class="form-group">
             <label>State *</label>
             <select id="custState">
-              <option value="Andhra Pradesh" selected>Andhra Pradesh</option>
+              <option value="" selected>-- Select State --</option>
+              <option value="Andhra Pradesh">Andhra Pradesh</option>
               <option value="Telangana">Telangana</option>
               <option value="Karnataka">Karnataka</option>
               <option value="Tamil Nadu">Tamil Nadu</option>
@@ -1220,6 +1273,8 @@
         </div>
       </div>
 
+        </div>
+      </div>
     </div>
   </div>
 
@@ -3926,7 +3981,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
   <script src="firebase-config.js"></script>
-  <script src="app.js?v=20261202_voice_v2"></script>
+  <script src="app.js?v=20261215_checkout_v1"></script>
   <script src="razorpay-checkout.js?v=20261208"></script>
   <!-- ============================================== -->
   <!-- FLIPKART MOBILE BOTTOM SHEET: SORT OPTIONS     -->

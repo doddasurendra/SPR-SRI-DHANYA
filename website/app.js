@@ -956,22 +956,51 @@ function checkPincode() {
 }
 
 // --- 8. Checkout & Payment Gateway Simulation ---
-function openCheckoutModal() {
+function openCheckoutModal(skipHistory) {
   if (state.cart.length === 0) {
     showToast("Please add items to cart first!");
     return;
   }
   closeCartDrawer();
-  goToStep(1);
+  goToStep(1, true);
   updateCheckoutPriceCard();
-  document.getElementById("checkoutModal").classList.add("active");
+  document.getElementById("checkoutModal")?.classList.add("active");
+  document.body.style.overflow = "hidden";
+  if (!skipHistory && typeof sprPushPageState === "function") {
+    sprPushPageState("checkout");
+  }
 }
 
 function closeCheckoutModal() {
-  document.getElementById("checkoutModal").classList.remove("active");
+  document.getElementById("checkoutModal")?.classList.remove("active");
+  if (typeof safeRestoreBodyScroll === "function") safeRestoreBodyScroll();
 }
 
-function goToStep(stepNum) {
+function goToStep(stepNum, skipValidation) {
+  // Validate delivery address fields before moving from Step 1 -> Step 2
+  if (stepNum === 2 && !skipValidation) {
+    const name = (document.getElementById("custName")?.value || "").trim();
+    const phone = (document.getElementById("custPhone")?.value || "").trim();
+    const pincode = (document.getElementById("custPincode")?.value || "").trim();
+    const locality = (document.getElementById("custLocality")?.value || "").trim();
+    const address = (document.getElementById("custAddress")?.value || "").trim();
+    const city = (document.getElementById("custCity")?.value || "").trim();
+    const stateVal = (document.getElementById("custState")?.value || "").trim();
+
+    if (!name || !phone || !pincode || !locality || !address || !city || !stateVal) {
+      showToast("Please fill in all required delivery address details!");
+      return;
+    }
+    if (!/^\d{10}$/.test(phone)) {
+      showToast("Please enter a valid 10-digit mobile number.");
+      return;
+    }
+    if (!/^\d{6}$/.test(pincode)) {
+      showToast("Please enter a valid 6-digit pincode.");
+      return;
+    }
+  }
+
   state.currentCheckoutStep = stepNum;
 
   // Update indicators
@@ -979,11 +1008,11 @@ function goToStep(stepNum) {
     const el = document.getElementById(`stepIndicator${i}`);
     const content = document.getElementById(`checkoutStep${i}`);
     if (i <= stepNum) {
-      el.classList.add("active");
+      el?.classList.add("active");
     } else {
-      el.classList.remove("active");
+      el?.classList.remove("active");
     }
-    content.style.display = i === stepNum ? "block" : "none";
+    if (content) content.style.display = i === stepNum ? "block" : "none";
   }
 
   if (stepNum === 2) {
@@ -995,8 +1024,9 @@ function goToStep(stepNum) {
 
 function renderCheckoutSummary() {
   const container = document.getElementById("checkoutSummaryItems");
-  const phone = document.getElementById("custPhone").value || "9492468817";
-  document.getElementById("summaryPhone").textContent = phone;
+  const phone = (document.getElementById("custPhone")?.value || "").trim();
+  const summaryPhoneEl = document.getElementById("summaryPhone");
+  if (summaryPhoneEl) summaryPhoneEl.textContent = phone;
 
   const html = state.cart.map(ci => {
     const p = PRODUCTS.find(prod => prod.id === ci.id);
@@ -7467,6 +7497,7 @@ function sprPushPageState(viewName) {
 
 function sprCloseAllFullPages() {
   if (typeof closeCartDrawer === "function") closeCartDrawer();
+  if (typeof closeCheckoutModal === "function") closeCheckoutModal();
   if (typeof toggleAiChat === "function" && typeof state !== "undefined" && state.chatOpen) {
     toggleAiChat(false, true);
   }
@@ -7503,6 +7534,7 @@ window.addEventListener("popstate", function(event) {
   else if (targetView === "direct-call") openContactChooser("call", true);
   else if (targetView === "whatsapp") openContactChooser("whatsapp", true);
   else if (targetView === "cart") openCartDrawer(true);
+  else if (targetView === "checkout") openCheckoutModal(true);
   else if (targetView === "about") openAboutModal(true);
   else if (targetView === "policies") openPolicyModal("terms", true);
   else if (targetCat) {
