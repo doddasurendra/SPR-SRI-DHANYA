@@ -6533,11 +6533,7 @@ function handleMobileSearch(query) {
 
 // --- Master Admin Credentials Autofill ---
 function autofillAdminCredentials() {
-  const u = document.getElementById("adminUsernameInput");
-  const p = document.getElementById("adminPasswordInput");
-  if (u) u.value = "SPR SIRI DHANYA";
-  if (p) p.value = "SPR SIRI DHANYA @2026";
-  showToast("⚡ Master Admin credentials autofilled!");
+  // Autofill disabled for security — manual admin login required
 }
 
 // --- Quick Status Filter Pills in Admin Orders ---

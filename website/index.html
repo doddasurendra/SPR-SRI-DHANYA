@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261215_checkout_v1">
+  <link rel="stylesheet" href="styles.css?v=20261219_admin_scroll_v1">
 
   <!-- CRITICAL INLINE STYLES FOR IMMERSIVE FULL-PAGE MODALS & LOGOS -->
   <style id="spr-critical-fullpage-styles">
@@ -3074,22 +3074,15 @@
           ❌ Invalid username or password. Please verify your credentials.
         </div>
 
-        <!-- Master Credentials Autofill Shortcut Button -->
-        <div class="login-autofill-strip">
-          <button type="button" class="btn-autofill-creds" onclick="autofillAdminCredentials()">
-            ⚡ Autofill Master Admin Credentials
-          </button>
-        </div>
-
-        <form onsubmit="handleAdminLoginSubmit(event)">
+        <form onsubmit="handleAdminLoginSubmit(event)" autocomplete="off">
           <div class="form-group">
             <label>Admin User Name *</label>
-            <input type="text" id="adminUsernameInput" placeholder="Enter username" autocomplete="username" required>
+            <input type="text" id="adminUsernameInput" placeholder="Enter username" autocomplete="off" required>
           </div>
 
           <div class="form-group">
             <label>Admin Password *</label>
-            <input type="password" id="adminPasswordInput" placeholder="Enter password" autocomplete="current-password" required>
+            <input type="password" id="adminPasswordInput" placeholder="Enter password" autocomplete="new-password" required>
           </div>
 
           <div class="login-hint-strip">
@@ -4039,7 +4032,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
   <script src="firebase-config.js"></script>
-  <script src="app.js?v=20261219_no_coupon_v1"></script>
+  <script src="app.js?v=20261219_admin_scroll_v1"></script>
   <script src="razorpay-checkout.js?v=20261219_no_coupon_v1"></script>
   <!-- ============================================== -->
   <!-- FLIPKART MOBILE BOTTOM SHEET: SORT OPTIONS     -->

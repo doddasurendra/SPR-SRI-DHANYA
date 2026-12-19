@@ -5073,8 +5073,13 @@ body {
 #adminLoginModal.full-page-modal {
   background: radial-gradient(ellipse at top, #1e3a8a 0%, #0f172a 100%) !important;
   display: none;
-  align-items: center !important;
+  align-items: flex-start !important;
   justify-content: center !important;
+  overflow-y: scroll !important;
+  overflow-x: hidden !important;
+  padding: 20px 12px !important;
+  scrollbar-width: auto !important;
+  scrollbar-color: #94a3b8 #1e293b !important;
 }
 
 #adminLoginModal.full-page-modal.active {
@@ -5083,12 +5088,50 @@ body {
 
 #adminLoginModal .admin-login-card {
   max-width: 480px !important;
-  width: 90% !important;
+  width: 92% !important;
+  max-height: 92vh !important;
+  margin: auto !important;
   border-radius: 16px !important;
   background: #ffffff !important;
-  padding: 34px !important;
+  padding: 26px 28px !important;
   box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.7) !important;
   border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  overflow-y: scroll !important;
+  overflow-x: hidden !important;
+  scrollbar-width: auto !important;
+  scrollbar-color: #103B2B #e2e8f0 !important;
+}
+
+#adminLoginModal .admin-login-card::-webkit-scrollbar,
+#adminModal .admin-modal-card::-webkit-scrollbar {
+  width: 12px !important;
+  display: block !important;
+}
+
+#adminLoginModal .admin-login-card::-webkit-scrollbar-track,
+#adminModal .admin-modal-card::-webkit-scrollbar-track {
+  background: #e2e8f0 !important;
+  border-radius: 8px !important;
+}
+
+#adminLoginModal .admin-login-card::-webkit-scrollbar-thumb,
+#adminModal .admin-modal-card::-webkit-scrollbar-thumb {
+  background: #103B2B !important;
+  border-radius: 8px !important;
+  border: 2px solid #e2e8f0 !important;
+}
+
+#adminLoginModal .admin-login-card::-webkit-scrollbar-thumb:hover,
+#adminModal .admin-modal-card::-webkit-scrollbar-thumb:hover {
+  background: #1a5c44 !important;
+}
+
+#adminLoginModal .login-header h3 {
+  color: #ffffff !important;
+}
+
+#adminLoginModal .login-header .login-sub {
+  color: #d1fae5 !important;
 }
 
 .login-brand-logo {
@@ -5156,8 +5199,10 @@ body {
   padding: 0 !important;
   display: flex !important;
   flex-direction: column !important;
-  overflow-y: auto !important;
+  overflow-y: scroll !important;
   overflow-x: hidden !important;
+  scrollbar-width: auto !important;
+  scrollbar-color: #103B2B #e2e8f0 !important;
   scroll-behavior: smooth !important;
   -webkit-overflow-scrolling: touch !important;
 }
