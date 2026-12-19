@@ -1656,12 +1656,19 @@ function cancelCustomerOrder(orderId) {
 function openAdminModal() {
   document.getElementById("adminModal")?.classList.add("active");
   switchAdminTab("dashboard");
+  if (typeof syncOrdersFromServer === "function") {
+    syncOrdersFromServer(true);
+  }
 }
 
 function refreshAdminData() {
   updateAdminDashboardStats();
   renderAdminOrdersTable();
-  showToast("Admin data synced with store database.");
+  if (typeof syncOrdersFromServer === "function") {
+    syncOrdersFromServer(false);
+  } else {
+    showToast("Admin data synced with store database.");
+  }
 }
 
 function updateAdminDashboardStats() {
@@ -1855,7 +1862,11 @@ function openAdminOrderDetails(orderId) {
   }
 
   const finalEl = document.getElementById("detailFinalAmount");
-  if (finalEl) finalEl.textContent = `₹${order.amountPaid}`;
+  if (finalEl) {
+    finalEl.textContent = (order.discount && order.discount > 0 && order.subtotal)
+      ? `₹${order.amountPaid} (Subtotal ₹${order.subtotal} − Discount ₹${order.discount})`
+      : `₹${order.amountPaid}`;
+  }
 
   // WhatsApp Alert for Both Numbers (+91 94413 93817 & 9492468817)
   const itemsText = order.items.map(i => `• ${i.qty}x ${i.name} (Rs. ${i.price * i.qty})`).join("\n");
@@ -1893,6 +1904,10 @@ function updateOrderStatus(newStatus) {
 
   saveOrdersDatabase();
   renderAdminOrdersTable();
+  // Persist status change to Hostinger server so all admin devices stay in sync
+  if (typeof syncOrderUpdateToServer === "function") {
+    syncOrderUpdateToServer(state.currentAdminOrderId, { status: newStatus, paymentStatus: order.paymentStatus });
+  }
   // Auto-sync status update to Google Cloud Firestore
   if (typeof sprDbUpdateOrderStatus === "function") {
     sprDbUpdateOrderStatus(state.currentAdminOrderId, newStatus);
@@ -1924,6 +1939,9 @@ function saveShippingDetails() {
 
   saveOrdersDatabase();
   renderAdminOrdersTable();
+  if (typeof syncOrderUpdateToServer === "function") {
+    syncOrderUpdateToServer(state.currentAdminOrderId, { status: order.status, shipping: order.shipping });
+  }
   openAdminOrderDetails(state.currentAdminOrderId);
   showToast("Shipping details saved & synchronized with customer tracking!");
 }
@@ -4319,18 +4337,19 @@ function initMasterDatabase() {
     saveOrdersDatabase();
   }
 
-  // 3. Coupons DB
+  // 3. Coupons DB (no hardcoded public demo coupons; admin-created coupons only)
   const savedCoupons = localStorage.getItem(DB_COUPONS_KEY);
   if (savedCoupons) {
     try { state.coupons = JSON.parse(savedCoupons); } catch(e) { state.coupons = []; }
   }
-  if (!state.coupons || state.coupons.length === 0) {
-    state.coupons = [
-      { code: "SIRIDHANYA10", type: "percentage", value: 10, minSpend: 100, status: "Active" },
-      { code: "HEALTH50", type: "flat", value: 50, minSpend: 300, status: "Active" },
-      { code: "COMBO100", type: "flat", value: 100, minSpend: 600, status: "Active" }
-    ];
+  if (!Array.isArray(state.coupons)) state.coupons = [];
+  // One-time cleanup of legacy hardcoded demo coupons (COMBO100 / HEALTH50 / SIRIDHANYA10)
+  // that caused unexpected ₹100 checkout discounts on the ₹629 combo pack
+  if (!localStorage.getItem("spr_demo_coupons_cleaned_v1")) {
+    const legacyCodes = ["SIRIDHANYA10", "HEALTH50", "COMBO100"];
+    state.coupons = state.coupons.filter(c => !legacyCodes.includes(String(c.code || "").toUpperCase()));
     safeStorageSet(DB_COUPONS_KEY, state.coupons);
+    try { localStorage.setItem("spr_demo_coupons_cleaned_v1", "1"); } catch(e) {}
   }
 
   // 4. Reviews DB
@@ -4591,7 +4610,10 @@ window.finalizeOrder = function(rzp) {
 
   const couponDiscount = state.appliedCoupon ? state.appliedCoupon.discountAmount : 0;
   const finalTotal = Math.max(0, subtotal - couponDiscount);
-  const orderId = "OD" + Math.floor(100000000000 + Math.random() * 900000000000);
+  const paidAmount = (rzp && Number(rzp.amount) > 0) ? Number(rzp.amount) : finalTotal;
+  const orderId = (rzp && rzp.receiptOrderId)
+    ? rzp.receiptOrderId
+    : ("OD" + Math.floor(100000000000 + Math.random() * 900000000000));
 
   // Deduct stock in real-time
   state.cart.forEach(ci => {
@@ -4648,8 +4670,9 @@ window.finalizeOrder = function(rzp) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         orderId,
-        amount: finalTotal,
+        amount: paidAmount,
         customer: { name, phone, email, address: fullAddress },
+        delivery: { houseNo, street: locality, locality, village: locality, district: city, city, state: stateVal, pincode },
         items: orderItems
       })
     }).catch(() => {});
@@ -4660,7 +4683,7 @@ window.finalizeOrder = function(rzp) {
     syncSingleOrderToFirestore(newOrder);
   }
 
-  logAuditEvent("NEW_ORDER_PLACED", `Customer ${name} placed order ${orderId} for ₹${finalTotal} (${payName})`);
+  logAuditEvent("NEW_ORDER_PLACED", `Customer ${name} placed order ${orderId} for ₹${paidAmount} (${payName})`);
 
   // Populate Order Success Modal
   const elOrderId = document.getElementById("successOrderId");
@@ -4671,8 +4694,17 @@ window.finalizeOrder = function(rzp) {
   if (phoneEl) phoneEl.textContent = phone;
   const addrEl = document.getElementById("successAddress");
   if (addrEl) addrEl.textContent = fullAddress;
+  const itemsEl = document.getElementById("successItemsList");
+  if (itemsEl) {
+    itemsEl.innerHTML = orderItems.map(it =>
+      `<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;">
+         <span><strong>${it.qty}×</strong> ${it.name}</span>
+         <strong style="white-space:nowrap;color:#103B2B;">₹${it.price * it.qty}</strong>
+       </div>`
+    ).join("");
+  }
   const amtEl = document.getElementById("successAmount");
-  if (amtEl) amtEl.textContent = `₹${finalTotal} (${payStatus})`;
+  if (amtEl) amtEl.textContent = `₹${paidAmount} (${payStatus})`;
   const payEl = document.getElementById("successPaymentMethod");
   if (payEl) payEl.textContent = `${payName} • Ref: ${txnId}`;
 
@@ -7028,7 +7060,8 @@ function filterAdminPayments(status, btn) {
 function copyOrderDetailsText() {
   const orderId = document.getElementById("successOrderId")?.textContent || "SPR-ORDER";
   const amount = document.getElementById("successAmount")?.textContent || "₹0";
-  const summary = `🌾 S.P.R. SIRI DHANYA - ORDER SUMMARY\nOrder ID: ${orderId}\nAmount: ${amount}\nStatus: Confirmed & Dispatched\nDispatch: India Post Speed Post / Express Delivery\nFactory Location: Flat/Door/Block No. 203/6-1B, Flat no 63, Sri Sai Balaji Nagar, Main Road, Santhamaguluru X Road, Kamepalli, Bapatla District, AP - 523302 (GPS: 16°07'11.5"N 79°55'25.4"E)\nOfficial Mobile: +91 8121158817 | Helpline: +91 94413 93817\nEmail: sprsiridhanya6@gmail.com\nStorefront: https://spr-siri-dhanya.web.app`;
+  const itemsRaw = (document.getElementById("successItemsList")?.innerText || "").replace(/\s+/g, " ").trim();
+  const summary = `🌾 S.P.R. SIRI DHANYA - ORDER SUMMARY\nOrder ID: ${orderId}\nItems: ${itemsRaw || "S.P.R. Millet Pack"}\nAmount: ${amount}\nStatus: Confirmed & Dispatched\nDispatch: India Post Speed Post / Express Delivery\nFactory Location: Flat/Door/Block No. 203/6-1B, Flat no 63, Sri Sai Balaji Nagar, Main Road, Santhamaguluru X Road, Kamepalli, Bapatla District, AP - 523302 (GPS: 16°07'11.5"N 79°55'25.4"E)\nOfficial Mobile: +91 8121158817 | Helpline: +91 94413 93817\nEmail: sprsiridhanya6@gmail.com\nStorefront: https://spr-siridhanya.com`;
   
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(summary).then(() => {
@@ -7798,5 +7831,74 @@ async function sendAdminTestNotification(channel) {
   }
 }
 
+
+// =========================================================================
+// LIVE SERVER ORDER SYNC (CROSS-DEVICE HOSTINGER -> ADMIN PORTAL)
+// Ensures every customer order placed on any mobile/browser appears in Admin Orders!
+// =========================================================================
+async function syncOrdersFromServer(silent = true) {
+  const adminKey = getAdminNotifyKey();
+  if (!adminKey) return;
+  try {
+    const resp = await fetch("api/notifications.php?action=orders", {
+      headers: { "X-Admin-Key": adminKey },
+      cache: "no-store"
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.ok || !Array.isArray(data.orders)) return;
+
+    let added = 0;
+    let updated = 0;
+    data.orders.forEach(srv => {
+      const idx = state.orders.findIndex(local =>
+        (local.orderId && srv.orderId && local.orderId === srv.orderId) ||
+        (local.razorpayOrderId && srv.razorpayOrderId && local.razorpayOrderId === srv.razorpayOrderId) ||
+        (local.txnId && srv.txnId && srv.txnId.startsWith("pay_") && local.txnId === srv.txnId)
+      );
+      if (idx === -1) {
+        state.orders.unshift(srv);
+        added++;
+      } else {
+        // Refresh payment status, amount, items & status from authoritative server record
+        state.orders[idx] = Object.assign({}, state.orders[idx], srv, {
+          items: (srv.items && srv.items.length) ? srv.items : state.orders[idx].items,
+          shipping: srv.shipping || state.orders[idx].shipping
+        });
+        updated++;
+      }
+    });
+
+    // Sort newest first cleanly (supports both ISO and IST formatted timestamps)
+    state.orders.sort((a, b) => {
+      const ta = a.createdTs ? a.createdTs * 1000 : (Date.parse(String(a.createdAt || "").replace(" IST", "")) || 0);
+      const tb = b.createdTs ? b.createdTs * 1000 : (Date.parse(String(b.createdAt || "").replace(" IST", "")) || 0);
+      return tb - ta;
+    });
+
+    saveOrdersDatabase();
+    renderAdminOrdersTable();
+    if (typeof renderAdminDashboardOverview === "function") renderAdminDashboardOverview();
+    if (typeof renderAdminCustomersTable === "function") renderAdminCustomersTable();
+    if (typeof renderAdminPaymentsTable === "function") renderAdminPaymentsTable();
+
+    if (!silent) {
+      showToast(`✅ Live server synced: ${data.orders.length} server order(s) loaded (${added} new).`);
+    }
+  } catch (err) {
+    if (!silent) showToast(`Admin data synced locally (${err.message}).`);
+  }
+}
+
+async function syncOrderUpdateToServer(orderId, updates) {
+  const adminKey = getAdminNotifyKey();
+  if (!adminKey || !orderId) return;
+  try {
+    await fetch("api/notifications.php?action=update_order", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Admin-Key": adminKey },
+      body: JSON.stringify(Object.assign({ orderId }, updates))
+    });
+  } catch (e) {}
+}
 
 // Voice history logging is integrated directly inside processUniversalVoiceQuery()

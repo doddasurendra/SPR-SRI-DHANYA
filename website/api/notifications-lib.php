@@ -928,3 +928,218 @@ function spr_get_notification_summary(): array {
         'logs' => array_slice($logs, 0, 100),
     ];
 }
+
+/**
+ * Authoritative S.P.R. SIRI DHANYA catalog prices (INR) for server-side verification.
+ * Prevents tampered checkout amounts or unauthorized legacy browser coupons.
+ */
+function spr_catalog_prices(): array {
+    return [
+        1 => ['name' => 'S.P.R. Instant Ragi Dosa Mix (500 g)', 'price' => 119, 'image' => 'assets/ragi_dosa.png'],
+        2 => ['name' => 'S.P.R. Instant Jowar Dosa Mix (500 g)', 'price' => 119, 'image' => 'assets/jonna_dosa.png'],
+        3 => ['name' => 'S.P.R. Instant Pesara Dosa Mix (500 g)', 'price' => 129, 'image' => 'assets/pesara_dosa.png'],
+        4 => ['name' => 'S.P.R. Instant Korra Dosa Mix (500 g)', 'price' => 129, 'image' => 'assets/korra_dosa.png'],
+        5 => ['name' => 'S.P.R. Multi Grain Atta (1 kg)', 'price' => 150, 'image' => 'assets/multi_grain_atta.png'],
+        6 => ['name' => 'S.P.R. Complete Health Pack (5-in-1 Combo)', 'price' => 629, 'image' => 'assets/spr_combo_pack.png'],
+        7 => ['name' => 'S.P.R. Supermarket Wholesale Carton (24 Packs)', 'price' => 2490, 'image' => 'assets/spr_combo_pack.png'],
+    ];
+}
+
+/**
+ * Helper to match a product image from catalog by id or name.
+ */
+function spr_guess_product_image($id, string $name): string {
+    $cat = spr_catalog_prices();
+    $intId = (int)$id;
+    if ($intId > 0 && isset($cat[$intId])) {
+        return $cat[$intId]['image'];
+    }
+    $lower = strtolower($name);
+    if (strpos($lower, 'ragi') !== false) return 'assets/ragi_dosa.png';
+    if (strpos($lower, 'jowar') !== false || strpos($lower, 'jonna') !== false) return 'assets/jonna_dosa.png';
+    if (strpos($lower, 'pesara') !== false) return 'assets/pesara_dosa.png';
+    if (strpos($lower, 'korra') !== false) return 'assets/korra_dosa.png';
+    if (strpos($lower, 'atta') !== false) return 'assets/multi_grain_atta.png';
+    if (strpos($lower, 'combo') !== false || strpos($lower, 'health pack') !== false || strpos($lower, 'carton') !== false) return 'assets/spr_combo_pack.png';
+    return 'assets/brand_round_logo.png';
+}
+
+/**
+ * Return all real customer orders persisted on the server (orders-store.json)
+ * formatted cleanly for the Admin Portal Orders table, KPIs, and View Order modal.
+ */
+function spr_get_all_server_orders(): array {
+    $store = spr_json_store_read('orders-store.json', []);
+    $orders = [];
+
+    foreach ($store as $key => $rec) {
+        if (!is_array($rec)) continue;
+        $oid = trim((string)($rec['order_id'] ?? $rec['receipt'] ?? $key));
+        // Skip synthetic test records from admin/automated test suite
+        if (
+            strpos($oid, 'TEST-') === 0 ||
+            strpos($oid, 'test_') === 0 ||
+            !empty($rec['is_test'])
+        ) {
+            continue;
+        }
+
+        $rawItems = is_array($rec['items'] ?? null) ? $rec['items'] : [];
+        $items = [];
+        $calcSubtotal = 0;
+        foreach ($rawItems as $it) {
+            if (!is_array($it)) continue;
+            $qty = max(1, (int)($it['qty'] ?? $it['quantity'] ?? 1));
+            $price = (float)($it['price'] ?? 0);
+            $name = trim((string)($it['name'] ?? 'S.P.R. Millet Product'));
+            $calcSubtotal += ($price * $qty);
+            $items[] = [
+                'id' => $it['id'] ?? 0,
+                'name' => $name,
+                'price' => $price,
+                'qty' => $qty,
+                'image' => !empty($it['image']) ? (string)$it['image'] : spr_guess_product_image($it['id'] ?? 0, $name),
+            ];
+        }
+
+        $payStatusRaw = trim((string)($rec['payment_status'] ?? 'Order Created / Payment Pending'));
+        $payStatusLower = strtolower($payStatusRaw);
+        $isPaid = (strpos($payStatusLower, 'paid') !== false || strpos($payStatusLower, 'captured') !== false);
+        $isFailed = (strpos($payStatusLower, 'failed') !== false);
+        $isCod = (strpos($payStatusLower, 'cash on delivery') !== false || strpos(strtolower((string)($rec['payment_method'] ?? '')), 'cod') !== false);
+
+        // Determine order lifecycle status (preserve any manual admin status override!)
+        $orderStatus = trim((string)($rec['order_status'] ?? ''));
+        if ($orderStatus === '') {
+            if ($isPaid) $orderStatus = 'Confirmed';
+            elseif ($isFailed) $orderStatus = 'Cancelled';
+            elseif ($isCod) $orderStatus = 'Order Placed';
+            else $orderStatus = 'Pending Payment';
+        }
+
+        $delObj = is_array($rec['delivery'] ?? null) ? $rec['delivery'] : [];
+        $addrStr = trim((string)($rec['delivery_address'] ?? ''));
+        if (empty($delObj) && $addrStr !== '') {
+            $parts = array_map('trim', explode(',', $addrStr));
+            $pinMatch = '';
+            if (preg_match('/\b(\d{6})\b/', $addrStr, $m)) {
+                $pinMatch = $m[1];
+            }
+            $delObj = [
+                'houseNo' => $parts[0] ?? $addrStr,
+                'street' => $parts[1] ?? '',
+                'locality' => $parts[2] ?? ($parts[1] ?? ''),
+                'village' => $parts[2] ?? ($parts[1] ?? ''),
+                'mandal' => '',
+                'district' => $parts[3] ?? ($parts[2] ?? ''),
+                'city' => $parts[3] ?? ($parts[2] ?? ''),
+                'state' => 'Andhra Pradesh',
+                'pincode' => $pinMatch ?: '-',
+                'fullAddress' => $addrStr,
+            ];
+        }
+
+        $payId = trim((string)($rec['razorpay_payment_id'] ?? ''));
+        $rzpOrderId = trim((string)($rec['razorpay_order_id'] ?? ''));
+        $amountPaid = round((float)($rec['amount'] ?? $calcSubtotal), 2);
+        $subtotal = round((float)($rec['subtotal'] ?? ($calcSubtotal > 0 ? $calcSubtotal : $amountPaid)), 2);
+        $discount = isset($rec['discount']) ? round((float)$rec['discount'], 2) : max(0, round($subtotal - $amountPaid, 2));
+
+        $createdAtRaw = trim((string)($rec['created_at_iso'] ?? $rec['created_at'] ?? $rec['updated_at'] ?? spr_format_ist()));
+        $createdTs = (int)($rec['created_ts'] ?? (strtotime(str_replace(' IST', '', $createdAtRaw)) ?: time()));
+
+        $shipping = is_array($rec['shipping'] ?? null) ? $rec['shipping'] : [
+            'courier' => 'India Post Speed Post',
+            'trackingId' => 'AWB-' . substr(preg_replace('/[^A-Za-z0-9]/', '', $oid), -8),
+            'trackingUrl' => 'https://www.indiapost.gov.in/',
+            'dispatchDate' => date('Y-m-d', $createdTs),
+        ];
+
+        $methodLabel = strtoupper(trim((string)($rec['payment_method'] ?? 'ONLINE')));
+        if ($isPaid && strpos($methodLabel, 'RAZORPAY') === false && !$isCod) {
+            $methodLabel = 'Razorpay ' . $methodLabel;
+        }
+
+        $orders[] = [
+            'orderId' => $oid,
+            'razorpayOrderId' => $rzpOrderId,
+            'paymentId' => $payId !== '' ? $payId : ($rzpOrderId !== '' ? $rzpOrderId : $oid),
+            'txnId' => $payId !== '' ? $payId : ($rzpOrderId !== '' ? $rzpOrderId : $oid),
+            'createdAt' => $createdAtRaw,
+            'createdTs' => $createdTs,
+            'status' => $orderStatus,
+            'paymentMethod' => $methodLabel,
+            'paymentStatus' => $isPaid && $payId !== '' ? "Paid Online via Razorpay ({$payId})" : $payStatusRaw,
+            'amountPaid' => $amountPaid,
+            'subtotal' => $subtotal,
+            'discount' => $discount,
+            'couponUsed' => $rec['coupon_code'] ?? ($discount > 0 ? 'DISCOUNT' : null),
+            'deliveryFee' => 0,
+            'estimatedDelivery' => 'Expected in 2-3 Business Days',
+            'customer' => [
+                'fullName' => trim((string)($rec['customer_name'] ?? 'Customer')) ?: 'Customer',
+                'phone' => trim((string)($rec['customer_phone'] ?? '-')) ?: '-',
+                'email' => trim((string)($rec['customer_email'] ?? '-')) ?: '-',
+            ],
+            'delivery' => [
+                'houseNo' => $delObj['houseNo'] ?? $addrStr ?: '-',
+                'street' => $delObj['street'] ?? '-',
+                'locality' => $delObj['locality'] ?? '-',
+                'village' => $delObj['village'] ?? ($delObj['locality'] ?? '-'),
+                'mandal' => $delObj['mandal'] ?? '-',
+                'district' => $delObj['district'] ?? ($delObj['city'] ?? '-'),
+                'city' => $delObj['city'] ?? ($delObj['district'] ?? '-'),
+                'state' => $delObj['state'] ?? 'Andhra Pradesh',
+                'pincode' => $delObj['pincode'] ?? '-',
+                'fullAddress' => $addrStr,
+            ],
+            'items' => !empty($items) ? $items : [[
+                'id' => 0,
+                'name' => 'S.P.R. Millet Order',
+                'price' => $amountPaid,
+                'qty' => 1,
+                'image' => 'assets/brand_round_logo.png',
+            ]],
+            'shipping' => $shipping,
+            'source' => 'hostinger_server',
+        ];
+    }
+
+    usort($orders, function ($a, $b) {
+        return ($b['createdTs'] ?? 0) <=> ($a['createdTs'] ?? 0);
+    });
+
+    return $orders;
+}
+
+/**
+ * Update an order's lifecycle status or shipping info in orders-store.json.
+ */
+function spr_update_server_order(string $orderId, array $updates): array {
+    $found = false;
+    $updated = null;
+    spr_json_store_update('orders-store.json', function (array $store) use ($orderId, $updates, &$found, &$updated) {
+        foreach ($store as $k => &$rec) {
+            $recOid = (string)($rec['order_id'] ?? $rec['receipt'] ?? $k);
+            $recRzp = (string)($rec['razorpay_order_id'] ?? '');
+            if ($recOid === $orderId || $recRzp === $orderId || $k === $orderId) {
+                if (isset($updates['status']) && trim((string)$updates['status']) !== '') {
+                    $rec['order_status'] = trim((string)$updates['status']);
+                }
+                if (isset($updates['paymentStatus']) && trim((string)$updates['paymentStatus']) !== '') {
+                    $rec['payment_status'] = trim((string)$updates['paymentStatus']);
+                }
+                if (isset($updates['shipping']) && is_array($updates['shipping'])) {
+                    $rec['shipping'] = $updates['shipping'];
+                }
+                $rec['updated_at'] = spr_format_ist();
+                $found = true;
+                $updated = $rec;
+                break;
+            }
+        }
+        unset($rec);
+        return ['data' => $store, 'return' => $updated];
+    }, []);
+    return ['ok' => $found, 'order' => $updated];
+}

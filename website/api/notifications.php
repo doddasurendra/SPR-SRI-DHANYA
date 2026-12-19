@@ -50,11 +50,26 @@ if ($action === 'summary') {
     api_out(array_merge(['ok' => true], spr_get_notification_summary()), 200);
 }
 
+if ($action === 'orders') {
+    api_out(['ok' => true, 'orders' => spr_get_all_server_orders()], 200);
+}
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     api_out(['ok' => false, 'error' => 'POST required'], 405);
 }
 
 $in = json_decode(file_get_contents('php://input'), true) ?: [];
+
+if ($action === 'update_order') {
+    $orderId = trim((string)($in['orderId'] ?? ''));
+    if ($orderId === '') api_out(['ok' => false, 'error' => 'Missing orderId'], 400);
+    $res = spr_update_server_order($orderId, [
+        'status' => $in['status'] ?? '',
+        'paymentStatus' => $in['paymentStatus'] ?? '',
+        'shipping' => is_array($in['shipping'] ?? null) ? $in['shipping'] : null,
+    ]);
+    api_out($res, $res['ok'] ? 200 : 404);
+}
 
 if ($action === 'retry') {
     $logId = trim((string)($in['log_id'] ?? ''));

@@ -78,7 +78,12 @@
       const name = val("custName");
       const phone = val("custPhone");
       const email = val("custEmail");
-      const fullAddress = [val("custAddress"), val("custLocality"), val("custCity"), val("custState"), val("custPincode")]
+      const houseNo = val("custAddress");
+      const locality = val("custLocality");
+      const city = val("custCity");
+      const stateVal = val("custState") || "Andhra Pradesh";
+      const pincode = val("custPincode");
+      const fullAddress = [houseNo, locality, city, stateVal, pincode]
         .filter(Boolean)
         .join(", ");
       const itemizedCart = state.cart.map(ci => {
@@ -88,19 +93,22 @@
           name: prod ? prod.name : `Product #${ci.id}`,
           qty: ci.qty,
           price: prod ? prod.price : 0,
+          image: prod ? prod.image : "assets/brand_round_logo.png",
         };
       });
+      const receiptOrderId = "OD" + Math.floor(100000000000 + Math.random() * 900000000000);
       const order = await postJson("create_order", {
         amount,
-        receipt: "SPR" + Date.now(),
+        receipt: receiptOrderId,
         method,
         customer: { name, phone, email, address: fullAddress },
+        delivery: { houseNo, street: locality, locality, village: locality, district: city, city, state: stateVal, pincode },
         items: itemizedCart,
         notes: {
           customer: name,
           phone,
           email,
-          pincode: val("custPincode"),
+          pincode,
           address: fullAddress.slice(0, 240),
           items: itemizedCart.map(it => `${it.qty}x ${it.name}`).join(", ").slice(0, 240),
         },
@@ -122,6 +130,7 @@
           try {
             const v = await postJson("verify", resp);
             if (!v.verified) throw new Error(v.error || "Verification failed");
+            v.receiptOrderId = v.receiptOrderId || order.receiptOrderId || receiptOrderId;
             window.finalizeOrder(v);
           } catch (e) {
             alert(`Payment received but verification failed: ${e.message}\nPayment ID: ${resp.razorpay_payment_id}\nPlease contact us on WhatsApp with this ID.`);
