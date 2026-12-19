@@ -1076,16 +1076,6 @@
           <!-- Populated by app.js -->
         </div>
 
-        <!-- Coupon Discount Code Input Section -->
-        <div class="checkout-coupon-card" style="background: #f1f8e9; border: 1px dashed #81c784; border-radius: 6px; padding: 12px; margin: 12px 0;">
-          <div style="font-size: 13px; font-weight: 700; color: #2e7d32; margin-bottom: 6px;">🏷️ HAVE AN OFFICIAL PROMO CODE?</div>
-          <div style="display: flex; gap: 8px;">
-            <input type="text" id="checkoutCouponInput" placeholder="Enter official promo code (if you have one)" style="flex: 1; padding: 7px 10px; font-size: 13px; text-transform: uppercase; border: 1px solid #ccc; border-radius: 4px;">
-            <button type="button" class="btn btn-primary btn-sm" onclick="applyCouponCode()">Apply Coupon</button>
-          </div>
-          <div id="couponStatusMessage" style="font-size: 12px; font-weight: 600; margin-top: 5px;"></div>
-        </div>
-
         <!-- Applicable Tax & Legal Declarations -->
         <div style="background: #f8f9fa; border: 1px solid #eee; border-radius: 4px; padding: 8px 12px; font-size: 11.5px; color: #555; margin-bottom: 12px;">
           ⚖️ <strong>GST & FSSAI Compliant:</strong> Includes 5% Packaged Food GST (CGST 2.5% + SGST 2.5%). FSSAI Central/State Lic # <strong>20126152000402</strong>.
@@ -1240,10 +1230,6 @@
             <div class="price-row text-success">
               <span>Discount</span>
               <span id="checkoutDiscount">- ₹0</span>
-            </div>
-            <div class="price-row text-success" id="checkoutCouponRow" style="display: none;">
-              <span>Coupon Discount (<span id="appliedCouponCodeTag">NONE</span>)</span>
-              <span id="checkoutCouponDiscountAmount">- ₹0</span>
             </div>
             <div class="price-row text-success">
               <span>Delivery Charges</span>
@@ -4053,8 +4039,8 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
   <script src="firebase-config.js"></script>
-  <script src="app.js?v=20261219_orders_fix_v1"></script>
-  <script src="razorpay-checkout.js?v=20261219_orders_fix_v1"></script>
+  <script src="app.js?v=20261219_no_coupon_v1"></script>
+  <script src="razorpay-checkout.js?v=20261219_no_coupon_v1"></script>
   <!-- ============================================== -->
   <!-- FLIPKART MOBILE BOTTOM SHEET: SORT OPTIONS     -->
   <!-- ============================================== -->

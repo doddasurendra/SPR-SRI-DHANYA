@@ -42,8 +42,7 @@
       const p = PRODUCTS.find(prod => prod.id === ci.id);
       if (p) subtotal += p.price * ci.qty;
     });
-    const coupon = state.appliedCoupon ? state.appliedCoupon.discountAmount : 0;
-    return Math.max(0, subtotal - coupon);
+    return Math.max(0, subtotal);
   }
 
   function val(id) {

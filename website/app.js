@@ -4457,70 +4457,18 @@ window.addEventListener("DOMContentLoaded", () => {
   initMasterDatabase();
 });
 
-// --- 2. Coupon Application at Checkout ---
+// --- 2. Coupon System Disabled at Checkout (Fixed Official Catalog Pricing) ---
 function applyCouponCode() {
-  const input = document.getElementById("checkoutCouponInput");
-  const msg = document.getElementById("couponStatusMessage");
-  if (!input || !msg) return;
-
-  const code = input.value.trim().toUpperCase();
-  if (!code) {
-    msg.style.color = "#c62828";
-    msg.textContent = "Please enter a coupon code.";
-    return;
-  }
-
-  const coupon = state.coupons.find(c => c.code.toUpperCase() === code && c.status === "Active");
-  if (!coupon) {
-    msg.style.color = "#c62828";
-    msg.textContent = `❌ Coupon code "${code}" is invalid or expired.`;
-    state.appliedCoupon = null;
-    updateCheckoutPricing();
-    return;
-  }
-
-  // Calculate current subtotal
-  let currentSubtotal = 0;
-  state.cart.forEach(ci => {
-    const p = PRODUCTS.find(prod => prod.id === ci.id);
-    if (p) currentSubtotal += p.price * ci.qty;
-  });
-
-  if (currentSubtotal < coupon.minSpend) {
-    msg.style.color = "#c62828";
-    msg.textContent = `❌ Minimum order amount of ₹${coupon.minSpend} required for this coupon.`;
-    state.appliedCoupon = null;
-    updateCheckoutPricing();
-    return;
-  }
-
-  let discount = 0;
-  if (coupon.type === "percentage") {
-    discount = Math.round((currentSubtotal * coupon.value) / 100);
-  } else {
-    discount = coupon.value;
-  }
-
-  state.appliedCoupon = {
-    code: coupon.code,
-    discountAmount: discount
-  };
-
-  msg.style.color = "#2e7d32";
-  msg.textContent = `✅ Coupon "${coupon.code}" applied! You save an extra ₹${discount}.`;
+  state.appliedCoupon = null;
   updateCheckoutPricing();
-  showToast(`Applied coupon: ${coupon.code} (₹${discount} OFF)`);
 }
 
-function quickApplyCoupon(code) {
-  const input = document.getElementById("checkoutCouponInput");
-  if (input) {
-    input.value = code;
-    applyCouponCode();
-  }
+function quickApplyCoupon() {
+  state.appliedCoupon = null;
+  updateCheckoutPricing();
 }
 
-// Override updateCheckoutPricing to include Coupon & 5% GST
+// Override updateCheckoutPricing (exact catalog pricing + 5% GST)
 const originalUpdateCheckoutPricing = window.updateCheckoutPricing || function() {};
 
 function updateCheckoutPricing() {
@@ -4537,22 +4485,10 @@ function updateCheckoutPricing() {
     }
   });
 
-  let couponDiscount = 0;
-  const couponRow = document.getElementById("checkoutCouponRow");
-  const couponCodeTag = document.getElementById("appliedCouponCodeTag");
-  const couponAmtTag = document.getElementById("checkoutCouponDiscountAmount");
-
-  if (state.appliedCoupon && subtotal >= (state.appliedCoupon.discountAmount || 0)) {
-    couponDiscount = state.appliedCoupon.discountAmount;
-    if (couponRow) couponRow.style.display = "flex";
-    if (couponCodeTag) couponCodeTag.textContent = state.appliedCoupon.code;
-    if (couponAmtTag) couponAmtTag.textContent = `- ₹${couponDiscount}`;
-  } else {
-    if (couponRow) couponRow.style.display = "none";
-  }
-
-  const finalPayable = Math.max(0, subtotal - couponDiscount);
-  const totalSavings = (totalMrp - subtotal) + couponDiscount;
+  state.appliedCoupon = null;
+  const couponDiscount = 0;
+  const finalPayable = Math.max(0, subtotal);
+  const totalSavings = Math.max(0, totalMrp - subtotal);
 
   // 5% GST calculation (included in retail pricing)
   const gstAmount = Math.round((finalPayable * 0.05 / 1.05) * 100) / 100;
@@ -4608,8 +4544,8 @@ window.finalizeOrder = function(rzp) {
     };
   });
 
-  const couponDiscount = state.appliedCoupon ? state.appliedCoupon.discountAmount : 0;
-  const finalTotal = Math.max(0, subtotal - couponDiscount);
+  const couponDiscount = 0;
+  const finalTotal = Math.max(0, subtotal);
   const paidAmount = (rzp && Number(rzp.amount) > 0) ? Number(rzp.amount) : finalTotal;
   const orderId = (rzp && rzp.receiptOrderId)
     ? rzp.receiptOrderId
