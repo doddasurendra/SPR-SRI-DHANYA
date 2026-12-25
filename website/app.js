@@ -7834,3 +7834,12 @@ async function syncOrderUpdateToServer(orderId, updates) {
 }
 
 // Voice history logging is integrated directly inside processUniversalVoiceQuery()
+
+// =========================================================================
+// PWA SERVICE WORKER REGISTRATION (ANDROID + iOS INSTALLABLE APP)
+// =========================================================================
+if ("serviceWorker" in navigator && window.location.protocol === "https:") {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}

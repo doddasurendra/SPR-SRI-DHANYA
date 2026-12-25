@@ -1,0 +1,40 @@
+{
+  "appId": "com.sprsiridhanya.app",
+  "appName": "S.P.R. Siri Dhanya",
+  "webDir": "www",
+  "server": {
+    "url": "https://spr-siridhanya.com",
+    "cleartext": false,
+    "allowNavigation": [
+      "spr-siridhanya.com",
+      "*.spr-siridhanya.com",
+      "api.razorpay.com",
+      "checkout.razorpay.com",
+      "*.razorpay.com"
+    ]
+  },
+  "android": {
+    "backgroundColor": "#103B2B",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "ios": {
+    "backgroundColor": "#103B2B",
+    "contentInset": "automatic",
+    "allowsLinkPreview": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1800,
+      "launchAutoHide": true,
+      "backgroundColor": "#103B2B",
+      "showSpinner": true,
+      "spinnerColor": "#FBC02D"
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#103B2B"
+    }
+  }
+}

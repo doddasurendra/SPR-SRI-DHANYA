@@ -1,0 +1,26 @@
+{
+  "name": "spr-siri-dhanya-mobile-app",
+  "version": "1.0.0",
+  "description": "S.P.R. Siri Dhanya — Native Android (Google Play Store) & iOS (Apple App Store) Mobile App wrapper for https://spr-siridhanya.com",
+  "private": true,
+  "scripts": {
+    "cap:add:android": "npx cap add android",
+    "cap:add:ios": "npx cap add ios",
+    "cap:sync": "npx cap sync",
+    "open:android": "npx cap open android",
+    "open:ios": "npx cap open ios",
+    "build:android:apk": "cd android && ./gradlew assembleDebug",
+    "build:android:aab": "cd android && ./gradlew bundleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/app": "^6.0.1",
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/ios": "^6.1.2",
+    "@capacitor/splash-screen": "^6.0.2",
+    "@capacitor/status-bar": "^6.0.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}
