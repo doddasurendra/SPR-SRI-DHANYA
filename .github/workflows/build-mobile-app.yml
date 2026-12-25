@@ -38,7 +38,11 @@ jobs:
           npx cap sync android
 
       - name: Apply Official S.P.R. Siri Dhanya App Icons & Version
+        env:
+          APP_VERSION_CODE: ${{ github.event.inputs.version_code || '1' }}
+          APP_VERSION_NAME: ${{ github.event.inputs.version_name || '1.0.0' }}
         run: |
+          python3 -m pip install --quiet Pillow || true
           python3 - << 'PY'
           import os, re
           from PIL import Image
@@ -62,8 +66,8 @@ jobs:
 
           gradle_path = 'mobile-app/android/app/build.gradle'
           txt = open(gradle_path).read()
-          vcode = '${{ github.event.inputs.version_code || 1 }}'
-          vname = '${{ github.event.inputs.version_name || "1.0.0" }}'
+          vcode = os.environ.get('APP_VERSION_CODE', '1')
+          vname = os.environ.get('APP_VERSION_NAME', '1.0.0')
           txt = re.sub(r'versionCode\s+\d+', f'versionCode {vcode}', txt)
           txt = re.sub(r'versionName\s+"[^"]+"', f'versionName "{vname}"', txt)
           open(gradle_path, 'w').write(txt)
@@ -80,18 +84,21 @@ jobs:
         run: ./gradlew bundleRelease
 
       - name: Sign Release AAB (if Play Store Keystore Secrets Configured)
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          echo "$KEYSTORE_B64" | base64 --decode > release.keystore
-          jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 \
-            -keystore release.keystore -storepass "$KEYSTORE_PASS" -keypass "$KEY_PASS" \
-            mobile-app/android/app/build/outputs/bundle/release/app-release.aab "$KEY_ALIAS"
-          rm -f release.keystore
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 --decode > release.keystore
+            jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 \
+              -keystore release.keystore -storepass "$KEYSTORE_PASS" -keypass "$KEY_PASS" \
+              mobile-app/android/app/build/outputs/bundle/release/app-release.aab "$KEY_ALIAS"
+            rm -f release.keystore
+          else
+            echo "No release keystore secrets set yet; keeping unsigned AAB artifact."
+          fi
 
       - name: Upload Android APK Artifact
         uses: actions/upload-artifact@v4
